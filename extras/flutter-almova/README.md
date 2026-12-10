@@ -100,7 +100,14 @@ git am /caminho/do/wger/extras/flutter-almova/patches/*.patch
 20. **Construção assinada no GitHub:** a ação "ALMOVA Android" do fork gera o
     `.aab` da Play Store e os APKs, assinados com a chave de envio guardada nos
     *Secrets* do repositório (passo a passo em
-    `planning/rp-performance/O-QUE-FALTA.md`, passos 14 e 15).
+    `planning/rp-performance/O-QUE-FALTA.md`, passos 15 e 16).
+21. **Entrar com a conta Google:** as contas do ALMOVA são criadas no site com
+    Google e não têm senha. O botão "Entrar com a conta Google", no alto da
+    tela de login, abre o site; depois do login lá, a pessoa confirma e o site
+    devolve ao app um login próprio (servidor: `POST /api/v2/care/app-handoff/`,
+    página `/user/app-auth/` do site). Usuário e senha continuam embaixo. Um
+    APK de release sem `--dart-define=ALMOVA_SERVER=https://...` não é mais
+    construído: o login cairia no servidor do wger.
 
 Imagens da loja em `play-store/`: as capturas de tela, o ícone de 512 × 512 e a
 imagem de destaque de 1024 × 500. O ícone e o destaque são provisórios, feitos

@@ -1,0 +1,377 @@
+From fe7b4368646c0625452c49d8a0a411bd252b0c8f Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Thu, 10 Dec 2026 17:12:31 +0000
+Subject: [PATCH] Sign in with the Google account through the site, first on
+ the login screen
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+ALMOVA accounts are created on the website with Google and have no
+password, so the browser login is the way in for most people. It is now
+a full-width "Entrar com a conta Google" button above username and
+password, which follow under "ou com usuário e senha". The website hands
+the app a login of its own (server side in the ALMOVA backend).
+
+A release build without --dart-define=ALMOVA_SERVER=https://... now stops
+with a message: the login would otherwise default to wger.de.
+
+The registration tests wait for the screen to switch before typing, since
+the Google button above the fields goes away in that mode and the fields
+move up.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01VRSTuUkoebWWM2DLbPZAvR
+---
+ android/app/build.gradle                      | 12 +++
+ lib/features/auth/widgets/auth_card.dart      |  9 +--
+ .../auth/widgets/web_handoff_link.dart        | 75 +++++++++----------
+ lib/l10n/app_en.arb                           |  8 +-
+ lib/l10n/app_pt.arb                           |  5 +-
+ lib/l10n/app_pt_BR.arb                        |  7 +-
+ .../auth/screens/auth_screen_test.dart        | 36 +++++++++
+ 7 files changed, 99 insertions(+), 53 deletions(-)
+
+diff --git a/android/app/build.gradle b/android/app/build.gradle
+index 2b082b9..c3fd296 100644
+--- a/android/app/build.gradle
++++ b/android/app/build.gradle
+@@ -12,6 +12,18 @@ if (localPropertiesFile.exists()) {
+ }
+ 
+ 
++// ALMOVA: a release names its server, otherwise the login would offer wger.de
++// (DEFAULT_SERVER_PROD in lib/core/consts.dart). Flutter hands the
++// --dart-define values to Gradle base64-encoded in "dart-defines".
++def dartDefines = (project.findProperty('dart-defines') ?: '').toString().split(',')
++        .findAll { it }
++        .collect { new String(it.decodeBase64(), 'UTF-8') }
++def releaseTask = gradle.startParameter.taskNames.any { it.toLowerCase().contains('release') }
++if (releaseTask && !dartDefines.any { it.startsWith('ALMOVA_SERVER=https://') }) {
++    throw new GradleException(
++            'ALMOVA: build the release with --dart-define=ALMOVA_SERVER=https://<server address>')
++}
++
+ // Keys for the android play store
+ def keystoreProperties = new Properties()
+ def keystorePropertiesFile = rootProject.file('../fastlane/metadata/envfiles/key.properties')
+diff --git a/lib/features/auth/widgets/auth_card.dart b/lib/features/auth/widgets/auth_card.dart
+index 17e127f..688b31c 100644
+--- a/lib/features/auth/widgets/auth_card.dart
++++ b/lib/features/auth/widgets/auth_card.dart
+@@ -336,6 +336,10 @@ class _AuthCardState extends ConsumerState<AuthCard> {
+                       ),
+                     ),
+                   errorMessage,
++                  if (_authMode == AuthMode.login)
++                    WebHandoffLink(
++                      onTap: _isLoading ? null : _launchWebHandoff,
++                    ),
+                   if (_useUsernameAndPassword) UsernameField(controller: _usernameController),
+                   if (_authMode == AuthMode.register) EmailField(controller: _emailController),
+                   if (_useUsernameAndPassword)
+@@ -353,11 +357,6 @@ class _AuthCardState extends ConsumerState<AuthCard> {
+                   if (_authMode == AuthMode.login && !_useUsernameAndPassword)
+                     RefreshTokenField(controller: _refreshTokenController),
+ 
+-                  if (_authMode == AuthMode.login)
+-                    WebHandoffLink(
+-                      onTap: _isLoading ? null : _launchWebHandoff,
+-                    ),
+-
+                   const SizedBox(height: 20),
+                   // Bespoke submit:  the shared FormSubmitButton only surfaces
+                   // WgerHttpException and has no style override, so it is
+diff --git a/lib/features/auth/widgets/web_handoff_link.dart b/lib/features/auth/widgets/web_handoff_link.dart
+index bde5984..a8d418e 100644
+--- a/lib/features/auth/widgets/web_handoff_link.dart
++++ b/lib/features/auth/widgets/web_handoff_link.dart
+@@ -19,9 +19,9 @@
+ import 'package:material_ui/material_ui.dart';
+ import 'package:wger/l10n/generated/app_localizations.dart';
+ 
+-/// Two-line link that hands the login off to the browser. The browser path
+-/// covers every method allauth supports server-side (social login, passkey,
+-/// SSO), which the app does not reimplement natively
++/// Hands the login off to the browser, where the site logs in with Google
++/// (ALMOVA accounts have no password of their own), so it is the first way
++/// in. Username and password follow below it.
+ class WebHandoffLink extends StatelessWidget {
+   final VoidCallback? onTap;
+ 
+@@ -31,46 +31,39 @@ class WebHandoffLink extends StatelessWidget {
+   Widget build(BuildContext context) {
+     final i18n = AppLocalizations.of(context);
+     final theme = Theme.of(context);
+-    final isEnabled = onTap != null;
+-    return InkWell(
+-      key: const Key('loginViaWebButton'),
+-      onTap: onTap,
+-      child: Opacity(
+-        opacity: isEnabled ? 1.0 : 0.5,
+-        child: Padding(
+-          padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 8),
+-          child: Column(
+-            mainAxisSize: MainAxisSize.min,
+-            children: [
+-              Row(
+-                mainAxisSize: MainAxisSize.min,
+-                children: [
+-                  Icon(
+-                    Icons.open_in_new,
+-                    size: 14,
+-                    color: theme.colorScheme.primary,
+-                  ),
+-                  const SizedBox(width: 6),
+-                  Text(
+-                    i18n.webHandoffLinkLabel,
+-                    style: theme.textTheme.bodyMedium?.copyWith(
+-                      color: theme.colorScheme.primary,
+-                      fontWeight: FontWeight.w500,
+-                    ),
+-                  ),
+-                ],
+-              ),
+-              const SizedBox(height: 2),
+-              Text(
+-                i18n.webHandoffLinkSubtitle,
+-                style: theme.textTheme.bodySmall?.copyWith(
+-                  color: theme.colorScheme.onSurfaceVariant,
+-                ),
+-              ),
+-            ],
++    final muted = theme.textTheme.bodySmall?.copyWith(
++      color: theme.colorScheme.onSurfaceVariant,
++    );
++    return Column(
++      crossAxisAlignment: CrossAxisAlignment.stretch,
++      children: [
++        SizedBox(
++          height: 48,
++          child: OutlinedButton.icon(
++            key: const Key('loginViaWebButton'),
++            onPressed: onTap,
++            icon: const Icon(Icons.account_circle_outlined),
++            label: Text(
++              i18n.webHandoffLinkLabel,
++              style: const TextStyle(fontWeight: FontWeight.w600),
++            ),
+           ),
+         ),
+-      ),
++        const SizedBox(height: 4),
++        Text(i18n.webHandoffLinkSubtitle, textAlign: TextAlign.center, style: muted),
++        const SizedBox(height: 12),
++        Row(
++          children: [
++            const Expanded(child: Divider()),
++            Padding(
++              padding: const EdgeInsets.symmetric(horizontal: 8),
++              child: Text(i18n.loginOrWithPassword, style: muted),
++            ),
++            const Expanded(child: Divider()),
++          ],
++        ),
++        const SizedBox(height: 4),
++      ],
+     );
+   }
+ }
+diff --git a/lib/l10n/app_en.arb b/lib/l10n/app_en.arb
+index c0f2ed3..a26bf51 100644
+--- a/lib/l10n/app_en.arb
++++ b/lib/l10n/app_en.arb
+@@ -162,9 +162,9 @@
+   "@alreadyHaveAccount": {},
+   "tokenLabel": "Token",
+   "@tokenLabel": {},
+-  "webHandoffLinkLabel": "Other sign-in options",
++  "webHandoffLinkLabel": "Sign in with your Google account",
+   "@webHandoffLinkLabel": {},
+-  "webHandoffLinkSubtitle": "Social login, passkey, SSO",
++  "webHandoffLinkSubtitle": "Opens the ALMOVA website in the browser",
+   "@webHandoffLinkSubtitle": {},
+   "labelBottomNavWorkout": "Workout",
+   "@labelBottomNavWorkout": {
+@@ -2296,5 +2296,7 @@
+   "sharingNotes": "Professionals' notes",
+   "@sharingNotes": {},
+   "sharingNotesText": "What your other professionals noted.",
+-  "@sharingNotesText": {}
++  "@sharingNotesText": {},
++  "loginOrWithPassword": "or with username and password",
++  "@loginOrWithPassword": {}
+ }
+diff --git a/lib/l10n/app_pt.arb b/lib/l10n/app_pt.arb
+index aeb1a0e..daadea0 100644
+--- a/lib/l10n/app_pt.arb
++++ b/lib/l10n/app_pt.arb
+@@ -1179,5 +1179,8 @@
+     "sharingBodyMeasurements": "Peso e medidas",
+     "sharingBodyMeasurementsText": "Seus últimos registros de peso e as medidas das avaliações nutricionais (sem as anotações e metas do nutricionista).",
+     "sharingNotes": "Observações dos profissionais",
+-    "sharingNotesText": "O que os seus outros profissionais anotaram."
++    "sharingNotesText": "O que os seus outros profissionais anotaram.",
++    "webHandoffLinkLabel": "Entrar com a conta Google",
++    "webHandoffLinkSubtitle": "Abre o site do ALMOVA no navegador",
++    "loginOrWithPassword": "ou com usuário e senha"
+ }
+diff --git a/lib/l10n/app_pt_BR.arb b/lib/l10n/app_pt_BR.arb
+index c2315e7..3d80f93 100644
+--- a/lib/l10n/app_pt_BR.arb
++++ b/lib/l10n/app_pt_BR.arb
+@@ -1213,8 +1213,8 @@
+     "newToWger": "É novo no ALMOVA?",
+     "alreadyHaveAccount": "Já tem uma conta?",
+     "tokenLabel": "Token",
+-    "webHandoffLinkLabel": "Outras opções de login",
+-    "webHandoffLinkSubtitle": "Login social, senha ou SSO",
++    "webHandoffLinkLabel": "Entrar com a conta Google",
++    "webHandoffLinkSubtitle": "Abre o site do ALMOVA no navegador",
+     "clearSearchTerm": "Limpar termo de pesquisa (texto)",
+     "@clearSearchTerm": {
+         "description": "Tooltip for the icon-button that clears the ingredient search text field"
+@@ -1364,5 +1364,6 @@
+     "sharingBodyMeasurements": "Peso e medidas",
+     "sharingBodyMeasurementsText": "Seus últimos registros de peso e as medidas das avaliações nutricionais (sem as anotações e metas do nutricionista).",
+     "sharingNotes": "Observações dos profissionais",
+-    "sharingNotesText": "O que os seus outros profissionais anotaram."
++    "sharingNotesText": "O que os seus outros profissionais anotaram.",
++    "loginOrWithPassword": "ou com usuário e senha"
+ }
+diff --git a/test/features/auth/screens/auth_screen_test.dart b/test/features/auth/screens/auth_screen_test.dart
+index 44c924e..d0b9b78 100644
+--- a/test/features/auth/screens/auth_screen_test.dart
++++ b/test/features/auth/screens/auth_screen_test.dart
+@@ -737,6 +737,21 @@ void main() {
+       expect(find.byKey(const Key('inputPassword')), findsOneWidget);
+     });
+ 
++    testWidgets('Google login through the site comes first, the password after it', (
++      WidgetTester tester,
++    ) async {
++      await tester.binding.setSurfaceSize(const Size(1080, 1920));
++      tester.view.devicePixelRatio = 1.0;
++      await tester.pumpWidget(getWidget());
++      await tester.pumpAndSettle();
++
++      expect(find.text('Sign in with your Google account'), findsOneWidget);
++      expect(
++        tester.getTopLeft(find.byKey(const Key('loginViaWebButton'))).dy,
++        lessThan(tester.getTopLeft(find.byKey(const Key('inputUsername'))).dy),
++      );
++    });
++
+     testWidgets('Web handoff link launches app-auth URL with state in prefs', (
+       WidgetTester tester,
+     ) async {
+@@ -814,6 +829,7 @@ void main() {
+ 
+       // Act
+       await tester.tap(find.byKey(const Key('toggleActionButton')));
++      await tester.pumpAndSettle();
+       await tester.pump();
+ 
+       // Assert
+@@ -844,10 +860,13 @@ void main() {
+       await tester.pumpAndSettle();
+ 
+       // Act
++      await tester.ensureVisible(find.byKey(const Key('toggleActionButton')));
+       await tester.tap(find.byKey(const Key('toggleActionButton')));
++      await tester.pumpAndSettle();
+       await tester.enterText(find.byKey(const Key('inputUsername')), 'testuser');
+       await tester.enterText(find.byKey(const Key('inputPassword')), '123456789');
+       await tester.enterText(find.byKey(const Key('inputPassword2')), '123456789');
++      await tester.ensureVisible(find.byKey(const Key('actionButton')));
+       await tester.tap(find.byKey(const Key('actionButton')));
+       await tester.pumpAndSettle();
+ 
+@@ -871,10 +890,13 @@ void main() {
+       await tester.pumpAndSettle();
+ 
+       // Act
++      await tester.ensureVisible(find.byKey(const Key('toggleActionButton')));
+       await tester.tap(find.byKey(const Key('toggleActionButton')));
++      await tester.pumpAndSettle();
+       await tester.enterText(find.byKey(const Key('inputUsername')), 'testuser');
+       await tester.enterText(find.byKey(const Key('inputPassword')), 'short');
+       await tester.enterText(find.byKey(const Key('inputPassword2')), 'short');
++      await tester.ensureVisible(find.byKey(const Key('actionButton')));
+       await tester.tap(find.byKey(const Key('actionButton')));
+       await tester.pumpAndSettle();
+ 
+@@ -908,10 +930,13 @@ void main() {
+       await tester.pumpAndSettle();
+ 
+       // Act
++      await tester.ensureVisible(find.byKey(const Key('toggleActionButton')));
+       await tester.tap(find.byKey(const Key('toggleActionButton')));
++      await tester.pumpAndSettle();
+       await tester.enterText(find.byKey(const Key('inputUsername')), 'testuser');
+       await tester.enterText(find.byKey(const Key('inputPassword')), '123456789');
+       await tester.enterText(find.byKey(const Key('inputPassword2')), '123456789');
++      await tester.ensureVisible(find.byKey(const Key('actionButton')));
+       await tester.tap(find.byKey(const Key('actionButton')));
+       await tester.pumpAndSettle();
+ 
+@@ -940,10 +965,13 @@ void main() {
+       await tester.pumpAndSettle();
+ 
+       // Act
++      await tester.ensureVisible(find.byKey(const Key('toggleActionButton')));
+       await tester.tap(find.byKey(const Key('toggleActionButton')));
++      await tester.pumpAndSettle();
+       await tester.enterText(find.byKey(const Key('inputUsername')), 'testuser');
+       await tester.enterText(find.byKey(const Key('inputPassword')), '123456789');
+       await tester.enterText(find.byKey(const Key('inputPassword2')), '987654321');
++      await tester.ensureVisible(find.byKey(const Key('actionButton')));
+       await tester.tap(find.byKey(const Key('actionButton')));
+       await tester.pumpAndSettle();
+ 
+@@ -963,8 +991,11 @@ void main() {
+       await tester.pumpAndSettle();
+ 
+       // Act
++      await tester.ensureVisible(find.byKey(const Key('toggleActionButton')));
+       await tester.tap(find.byKey(const Key('toggleActionButton')));
++      await tester.pumpAndSettle();
+       await tester.pump();
++      await tester.ensureVisible(find.byKey(const Key('actionButton')));
+       await tester.tap(find.byKey(const Key('actionButton')));
+       await tester.pumpAndSettle();
+ 
+@@ -983,11 +1014,14 @@ void main() {
+       await tester.pumpAndSettle();
+ 
+       // Act
++      await tester.ensureVisible(find.byKey(const Key('toggleActionButton')));
+       await tester.tap(find.byKey(const Key('toggleActionButton')));
++      await tester.pumpAndSettle();
+       await tester.enterText(find.byKey(const Key('inputUsername')), 'testuser');
+       await tester.enterText(find.byKey(const Key('inputEmail')), 'notanemail');
+       await tester.enterText(find.byKey(const Key('inputPassword')), '123456789');
+       await tester.enterText(find.byKey(const Key('inputPassword2')), '123456789');
++      await tester.ensureVisible(find.byKey(const Key('actionButton')));
+       await tester.tap(find.byKey(const Key('actionButton')));
+       await tester.pumpAndSettle();
+ 
+@@ -1007,6 +1041,7 @@ void main() {
+       await tester.pumpAndSettle();
+ 
+       // Login → register.
++      await tester.ensureVisible(find.byKey(const Key('toggleActionButton')));
+       await tester.tap(find.byKey(const Key('toggleActionButton')));
+       await tester.pumpAndSettle();
+       expect(find.byKey(const Key('inputEmail')), findsOneWidget);
+@@ -1014,6 +1049,7 @@ void main() {
+       expect(find.textContaining('Already have an account?'), findsOneWidget);
+ 
+       // Register → login.
++      await tester.ensureVisible(find.byKey(const Key('toggleActionButton')));
+       await tester.tap(find.byKey(const Key('toggleActionButton')));
+       await tester.pumpAndSettle();
+       expect(find.byKey(const Key('inputEmail')), findsNothing);
+-- 
+2.43.0
+
