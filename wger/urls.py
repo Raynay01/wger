@@ -424,6 +424,11 @@ urlpatterns += [
         name='care-push-devices',
     ),
     path(
+        'api/v2/care/app-handoff/',
+        care_api_views.AppHandoffView.as_view(),
+        name='care-app-handoff',
+    ),
+    path(
         'api/v2/care/push-devices/remove/',
         care_api_views.PushDeviceRemoveView.as_view(),
         name='care-push-devices-remove',

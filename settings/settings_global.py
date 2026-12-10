@@ -575,6 +575,8 @@ REST_FRAMEWORK = {
     'DEFAULT_THROTTLE_CLASSES': ['rest_framework.throttling.ScopedRateThrottle'],
     'DEFAULT_THROTTLE_RATES': {
         'login': '10/min',
+        # Mobile app logins handed over by the web app (care/app-handoff)
+        'app_handoff': '10/hour',
 
         # Ingredient endpoints: protect the multi-million-row table from
         # crawlers and older sync clients. Throttling is per-IP for anonymous

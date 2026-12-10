@@ -35,6 +35,9 @@ from django.contrib.sessions.backends.db import SessionStore
 from django.contrib.sessions.models import Session
 from django.utils import timezone
 
+# Third Party
+from allauth.account.authentication import AUTHENTICATION_METHODS_SESSION_KEY
+
 # wger
 from wger.core.models import LongLivedSession
 
@@ -48,11 +51,18 @@ LONG_LIVED_CREATED_AT = 'wger_long_lived_refresh_created_at'
 _DEFAULT_BACKEND = 'allauth.account.auth_backends.AuthenticationBackend'
 
 
-def mint_long_lived_refresh_token(user, lifetime_seconds: int) -> str:
+def mint_long_lived_refresh_token(
+    user,
+    lifetime_seconds: int,
+    authenticated_at: float | None = None,
+) -> str:
     """
     Create a dedicated Django session row for *user* and return a headless
     JWT refresh token backed by it. The session is independent of the user's
     browser session and is tagged so it can be listed/revoked from the web UI.
+
+    *authenticated_at* carries over the time of the login it comes from, so
+    limits counted from the login (CARE_PROFESSIONAL_LOGIN_DAYS) are not reset.
     """
 
     # Imported lazily to avoid a hard dependency on the headless app at import
@@ -67,6 +77,10 @@ def mint_long_lived_refresh_token(user, lifetime_seconds: int) -> str:
     session[HASH_SESSION_KEY] = user.get_session_auth_hash()
     session[LONG_LIVED_FLAG] = True
     session[LONG_LIVED_CREATED_AT] = timezone.now().isoformat()
+    if authenticated_at is not None:
+        session[AUTHENTICATION_METHODS_SESSION_KEY] = [
+            {'method': 'app_handoff', 'at': authenticated_at}
+        ]
     session.set_expiry(lifetime_seconds)
 
     # Initial save assigns the session_key that create_refresh_token needs to

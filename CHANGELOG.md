@@ -103,6 +103,14 @@ an explicit consent, which is recorded (`/api/v2/consent/`).
   and removes it on `push-devices/remove/`; `push_*` fields in
   `/api/v2/care/notices/` turn them off, tokens of uninstalled apps are
   dropped, and each channel is recorded on its own.
+* The ALMOVA mobile app logs in with the account of the web app, also for
+  accounts created with Google that have no password: the app opens
+  `/user/app-auth/` of the web app, which after the login there asks the user to
+  confirm and hands the app a login of its own from
+  `POST /api/v2/care/app-handoff/` (headless JWT only, 10 per hour per user).
+  The app's session counts from the web login, so a professional still logs in
+  again after `CARE_PROFESSIONAL_LOGIN_DAYS`; the server's own `/user/app-auth/`
+  page carries the login time over the same way.
 * Chat between the patient and each professional (`/api/v2/care-message/`),
   with photos and videos (e.g. of an exercise). Messages can be sent while the
   follow-up is active or paused, both sides keep the history. Attachments are

@@ -17,12 +17,14 @@
 import datetime
 
 # Django
+from django.conf import settings
 from django.db import transaction
 from django.db.models import Q
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 
 # Third Party
+from allauth.headless.tokens.strategies.jwt.internal import get_token_session
 from drf_spectacular.utils import (
     OpenApiParameter,
     extend_schema,
@@ -85,6 +87,7 @@ from wger.care.api.serializers import (
     VideoSerializer,
 )
 from wger.care.disciplines import Discipline
+from wger.care.login_age import login_started
 from wger.care.models import (
     OPEN_STATUSES,
     AccessGrant,
@@ -109,6 +112,9 @@ from wger.care.models import (
     SharingScope,
 )
 from wger.care.my_day import my_day
+from wger.core.views.user import app_auth_return_uri
+from wger.utils.headless_auth import HeadlessJWTAuthentication
+from wger.utils.headless_long_lived import mint_long_lived_refresh_token
 
 
 CONSENT_VERSION = '1'
@@ -862,6 +868,32 @@ class PushDeviceRemoveView(APIView):
             user=request.user, token=serializer.validated_data['token']
         ).delete()
         return Response({'removed': removed > 0})
+
+
+class AppHandoffView(APIView):
+    """
+    Logs the mobile app in with the account the web app is logged in with, for
+    accounts without a password (Google). The web app calls it for the user and
+    sends them to the returned address, which opens the app. The app's session
+    counts from the web login, so the login limit of professionals holds.
+    """
+
+    authentication_classes = [HeadlessJWTAuthentication]
+    permission_classes = [IsAuthenticated]
+    throttle_scope = 'app_handoff'
+
+    @extend_schema(request=None, responses={200: dict})
+    def post(self, request):
+        session = get_token_session(request.auth)
+        if session is None:
+            raise exceptions.PermissionDenied()
+        token = mint_long_lived_refresh_token(
+            request.user,
+            settings.HEADLESS_JWT_REFRESH_TOKEN_EXPIRES_IN,
+            authenticated_at=login_started(session),
+        )
+        state = request.data.get('state', '') if isinstance(request.data, dict) else ''
+        return Response({'return_uri': app_auth_return_uri(token, str(state))})
 
 
 class MfaView(APIView):

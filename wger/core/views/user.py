@@ -80,6 +80,7 @@ from crispy_forms.layout import (
 from rest_framework.authtoken.models import Token
 
 # wger
+from wger.care.login_age import login_started
 from wger.core.forms import (
     PasswordConfirmationForm,
     UsernameConfirmationForm,
@@ -585,9 +586,17 @@ def app_auth_handoff(request):
     token = mint_long_lived_refresh_token(
         request.user,
         settings.HEADLESS_JWT_REFRESH_TOKEN_EXPIRES_IN,
+        authenticated_at=login_started(request.session),
+    )
+    return render(
+        request,
+        'user/app_auth_handoff.html',
+        {'return_uri': app_auth_return_uri(token, request.GET.get('state', ''))},
     )
 
-    state = request.GET.get('state', '')
+
+def app_auth_return_uri(token: str, state: str) -> str:
+    """The app's address that hands it *token*, echoing a well-formed *state*"""
     if state and (len(state) > _APP_AUTH_STATE_MAX_LEN or not _APP_AUTH_STATE_ALLOWED.match(state)):
         state = ''
 
@@ -597,12 +606,7 @@ def app_auth_handoff(request):
     fragment = f'token={quote(token, safe="")}'
     if state:
         fragment += f'&state={quote(state, safe="")}'
-    return_uri = f'{settings.APP_AUTH_SCHEME}://{_APP_AUTH_HOST}#{fragment}'
-    return render(
-        request,
-        'user/app_auth_handoff.html',
-        {'return_uri': return_uri},
-    )
+    return f'{settings.APP_AUTH_SCHEME}://{_APP_AUTH_HOST}#{fragment}'
 
 
 class UserDetailView(LoginRequiredMixin, WgerMultiplePermissionRequiredMixin, DetailView):

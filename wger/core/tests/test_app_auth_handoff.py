@@ -18,10 +18,16 @@ from urllib.parse import (
 )
 
 # Django
+from django.contrib.sessions.backends.db import SessionStore
 from django.test import override_settings
 from django.urls import reverse
 
+# Third Party
+from allauth.account.authentication import AUTHENTICATION_METHODS_SESSION_KEY
+
 # wger
+from wger.care.login_age import login_started
+from wger.core.models import LongLivedSession
 from wger.core.tests.base_testcase import WgerTestCase
 
 
@@ -86,6 +92,18 @@ class AppAuthHandoffTestCase(WgerTestCase):
         self.assertEqual(parsed.query, '')
         self.assertTrue(parsed.fragment.startswith('token='))
         self.assertGreater(len(parsed.fragment), len('token='))
+
+    def test_the_app_session_counts_from_the_web_login(self):
+        """Limits counted from the login (professionals' 30 days) start over neither"""
+        self.user_login('test')
+        session = self.client.session
+        session[AUTHENTICATION_METHODS_SESSION_KEY] = [{'method': 'password', 'at': 1000.0}]
+        session.save()
+
+        self.client.get(reverse('core:user:app-auth-handoff'))
+
+        app_session = SessionStore(session_key=LongLivedSession.objects.get().session_key)
+        self.assertEqual(login_started(app_session), 1000.0)
 
     @override_settings(APP_AUTH_SCHEME='almova')
     def test_scheme_from_the_settings(self):

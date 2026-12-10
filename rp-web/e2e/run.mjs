@@ -336,6 +336,34 @@ try {
   assert((await ana.getByRole('button', { name: 'Encerrar' }).count()) === 3, 'três profissionais ativos');
   log('Ana aceitou os três convites com consentimento');
 
+  // The mobile app logs in with the site's account (Google accounts have no password)
+  {
+    const anonymous = await browser.newPage();
+    await anonymous.goto(`${WEB}/user/app-auth/?state=e2e_state-1`);
+    assert(
+      new URL(anonymous.url()).pathname === '/entrar' &&
+        new URL(anonymous.url()).searchParams.get('next') === '/user/app-auth?state=e2e_state-1',
+      `sem login vai para a entrada e volta depois: ${anonymous.url()}`,
+    );
+    await anonymous.close();
+
+    await ana.goto(`${WEB}/user/app-auth/?state=e2e_state-1`);
+    await ana.getByRole('button', { name: /^Conectar o app/ }).click();
+    const open = ana.getByRole('link', { name: /^Abrir o app/ });
+    await open.waitFor();
+    const address = new URL(await open.getAttribute('href'));
+    const fragment = new URLSearchParams(address.hash.slice(1));
+    assert(address.host === 'app-auth' && fragment.get('state') === 'e2e_state-1', `endereço do app: ${address.protocol}//${address.host}`);
+    const api = process.env.KINUTRI_API_URL || 'http://127.0.0.1:8100';
+    const refreshed = await fetch(`${api}/allauth/app/v1/tokens/refresh`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ refresh_token: fragment.get('token') }),
+    });
+    assert(refreshed.status === 200, `o login entregue ao app funciona no servidor: ${refreshed.status}`);
+    log('O app entra com a conta do site: sem login a página leva à entrada; logada, entrega ao app um login que funciona');
+  }
+
   // Diet: draft, meal, foods, substitution, goals, publish
   await bruno.goto(`${WEB}/pro`);
   await bruno.getByRole('link', { name: /Ana Nutrição · desde/ }).first().click();
