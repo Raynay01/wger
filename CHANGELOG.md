@@ -103,6 +103,24 @@ an explicit consent, which is recorded (`/api/v2/consent/`).
   and removes it on `push-devices/remove/`; `push_*` fields in
   `/api/v2/care/notices/` turn them off, tokens of uninstalled apps are
   dropped, and each channel is recorded on its own.
+* Intake questionnaire (new app `wger.intake`): the person chooses nutrition,
+  training and/or physiotherapy and rehabilitation and answers one form, in
+  which the questions shared by the services are asked once
+  (`/api/v2/intake-form/?services=`). Physiotherapy covers the complaint, its
+  history, the pain (body map, 0-10, pattern), the musculoskeletal and health
+  history, daily function, goals and attached exams (images and PDFs, virus
+  scanned, private storage); training adds the PAR-Q questions. The answers are
+  saved while the person goes along (`/api/v2/intake/`), follow-up questions
+  depend on earlier answers, and warning signs come back with guidance to see
+  a doctor, never a diagnosis. Sending it records the health data consent and
+  e-mails the recipients set in the admin (`IntakeRecipient`), who read the
+  whole intake and its documents with their verified login
+  (`/api/v2/intake-team/`). The plans of the chosen services and their price
+  together (`/api/v2/intake-offer/`) come from the admin (`ServicePlan`,
+  `ComboDiscount`), provisionally R$ 199 nutrition, R$ 149 training and
+  R$ 180 physiotherapy a month, 10 % off for two services and 15 % for three.
+  The birthdate goes to the profile; intakes are part of the data export and
+  go with the account.
 * The ALMOVA mobile app logs in with the account of the web app, also for
   accounts created with Google that have no password: the app opens
   `/user/app-auth/` of the web app, which after the login there asks the user to

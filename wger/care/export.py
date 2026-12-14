@@ -94,6 +94,20 @@ def export_user_data(user: User) -> dict:
         'profile': _rows(apps.get_model('core', 'UserProfile').objects.filter(user=user)),
         'consents': _rows(ConsentRecord.objects.filter(user=user)),
         'data_requests': _rows(DataRequest.objects.filter(user=user)),
+        'intakes': [
+            {
+                'services': i.services,
+                'status': i.status,
+                'answers': i.answers,
+                'warning_signs': i.warning_signs,
+                'created': i.created,
+                'submitted_at': i.submitted_at,
+                'documents': [d.name for d in i.documents.all()],
+            }
+            for i in apps.get_model('intake', 'Intake')
+            .objects.filter(user=user)
+            .prefetch_related('documents')
+        ],
         'care': {
             'professionals': [
                 {

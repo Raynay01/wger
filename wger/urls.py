@@ -44,6 +44,7 @@ from wger.core.api import views as core_api_views
 from wger.exercises.api import views as exercises_api_views
 from wger.exercises.sitemap import ExercisesSitemap
 from wger.gallery.api import views as gallery_api_views
+from wger.intake.api import views as intake_api_views
 from wger.manager.api import (
     periodization as periodization_api,
     views as manager_api_views,
@@ -82,6 +83,13 @@ router.register(
 router.register(r'access-grant', care_api_views.AccessGrantViewSet, basename='access-grant')
 router.register(r'consent', care_api_views.ConsentRecordViewSet, basename='consent')
 router.register(r'data-request', care_api_views.DataRequestViewSet, basename='data-request')
+router.register(r'intake', intake_api_views.IntakeViewSet, basename='intake')
+router.register(
+    r'intake-document',
+    intake_api_views.IntakeDocumentViewSet,
+    basename='intake-document',
+)
+router.register(r'intake-team', intake_api_views.TeamIntakeViewSet, basename='intake-team')
 router.register(r'appointment', care_api_views.AppointmentViewSet, basename='appointment')
 router.register(r'care-message', care_api_views.MessageViewSet, basename='care-message')
 router.register(
@@ -414,6 +422,8 @@ urlpatterns += [
     ),
     path('api/v2/care/modules/', care_api_views.ModulesView.as_view(), name='care-modules'),
     path('api/v2/care/my-day/', care_api_views.MyDayView.as_view(), name='care-my-day'),
+    path('api/v2/intake-form/', intake_api_views.FormView.as_view(), name='intake-form'),
+    path('api/v2/intake-offer/', intake_api_views.OfferView.as_view(), name='intake-offer'),
     path('api/v2/care/my-data/', care_api_views.MyDataView.as_view(), name='care-my-data'),
     path('api/v2/care/calendar/', care_api_views.CalendarView.as_view(), name='care-calendar'),
     path('api/v2/care/activity/', care_api_views.ActivityView.as_view(), name='care-activity'),

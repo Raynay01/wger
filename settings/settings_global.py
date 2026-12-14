@@ -91,6 +91,7 @@ INSTALLED_APPS = [
     'wger.trophies',
     'wger.care',
     'wger.physio',
+    'wger.intake',
 
     # reCaptcha support, see https://github.com/praekelt/django-recaptcha
     'django_recaptcha',
@@ -577,6 +578,8 @@ REST_FRAMEWORK = {
         'login': '10/min',
         # Mobile app logins handed over by the web app (care/app-handoff)
         'app_handoff': '10/hour',
+        # Exams and reports attached to the intake questionnaire
+        'intake_upload': '30/hour',
 
         # Ingredient endpoints: protect the multi-million-row table from
         # crawlers and older sync clients. Throttling is per-IP for anonymous
