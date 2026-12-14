@@ -108,6 +108,9 @@ git am /caminho/do/wger/extras/flutter-almova/patches/*.patch
     página `/user/app-auth/` do site). Usuário e senha continuam embaixo. Um
     APK de release sem `--dart-define=ALMOVA_SERVER=https://...` não é mais
     construído: o login cairia no servidor do wger.
+22. **Começar pelo app:** na tela de login, "Ainda não é paciente? Comece
+    aqui" abre `/comecar` do site, onde a pessoa escolhe nutrição, treino e/ou
+    fisioterapia e responde a anamnese.
 
 Imagens da loja em `play-store/`: as capturas de tela, o ícone de 512 × 512 e a
 imagem de destaque de 1024 × 500. O ícone e o destaque são provisórios, feitos

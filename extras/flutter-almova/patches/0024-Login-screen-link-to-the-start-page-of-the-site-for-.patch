@@ -1,0 +1,149 @@
+From 8e916118cb7a2c8ea9d4eecd28dd800e77100305 Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Mon, 14 Dec 2026 15:55:59 +0000
+Subject: [PATCH] Login screen link to the start page of the site for new
+ patients
+
+"Not a patient yet? Start here" opens /comecar on the server's address,
+where new people choose nutrition, training and/or physiotherapy and answer
+the intake. Shown on the login only.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01VRSTuUkoebWWM2DLbPZAvR
+---
+ lib/features/auth/widgets/auth_card.dart      | 27 +++++++++++++++----
+ lib/l10n/app_en.arb                           |  6 ++++-
+ lib/l10n/app_pt.arb                           |  3 ++-
+ lib/l10n/app_pt_BR.arb                        |  3 ++-
+ .../auth/screens/auth_screen_test.dart        | 24 +++++++++++++++++
+ 5 files changed, 55 insertions(+), 8 deletions(-)
+
+diff --git a/lib/features/auth/widgets/auth_card.dart b/lib/features/auth/widgets/auth_card.dart
+index 688b31c1..52ce32b5 100644
+--- a/lib/features/auth/widgets/auth_card.dart
++++ b/lib/features/auth/widgets/auth_card.dart
+@@ -113,6 +113,16 @@ class _AuthCardState extends ConsumerState<AuthCard> {
+   /// back via `almova://app-auth#token=…`, which the app_link_router picks up
+   /// and feeds into the existing refresh-token login path.
+   Future<void> _launchWebHandoff() async {
++    final serverUrl = _siteUrl();
++    final state = await issueAppAuthState(serverUrl);
++    await launchUrl(
++      Uri.parse('$serverUrl/user/app-auth/?state=$state'),
++      mode: LaunchMode.externalApplication,
++    );
++  }
++
++  /// The server the login goes to; the site is served on the same address
++  String _siteUrl() {
+     var serverUrl = _serverUrlController.text.trim();
+     if (serverUrl.endsWith('/')) {
+       serverUrl = serverUrl.substring(0, serverUrl.length - 1);
+@@ -120,11 +130,12 @@ class _AuthCardState extends ConsumerState<AuthCard> {
+     if (serverUrl.isEmpty) {
+       serverUrl = kDebugMode ? DEFAULT_SERVER_TEST : DEFAULT_SERVER_PROD;
+     }
+-    final state = await issueAppAuthState(serverUrl);
+-    await launchUrl(
+-      Uri.parse('$serverUrl/user/app-auth/?state=$state'),
+-      mode: LaunchMode.externalApplication,
+-    );
++    return serverUrl;
++  }
++
++  /// New people choose their services and answer the intake on the site
++  Future<void> _launchStart() async {
++    await launchUrl(Uri.parse('${_siteUrl()}/comecar'), mode: LaunchMode.externalApplication);
+   }
+ 
+   void _preFillTextFields() {
+@@ -400,6 +411,12 @@ class _AuthCardState extends ConsumerState<AuthCard> {
+                     isLogin: _authMode == AuthMode.login,
+                     onTap: _switchAuthMode,
+                   ),
++                  if (_authMode == AuthMode.login)
++                    TextButton(
++                      key: const Key('startIntakeLink'),
++                      onPressed: _launchStart,
++                      child: Text(i18n.startIntakeLink),
++                    ),
+                   const SizedBox(height: 4),
+                   AdvancedFooter(
+                     isCustomServer: !_hideCustomServer,
+diff --git a/lib/l10n/app_en.arb b/lib/l10n/app_en.arb
+index a26bf512..05150e2c 100644
+--- a/lib/l10n/app_en.arb
++++ b/lib/l10n/app_en.arb
+@@ -2298,5 +2298,9 @@
+   "sharingNotesText": "What your other professionals noted.",
+   "@sharingNotesText": {},
+   "loginOrWithPassword": "or with username and password",
+-  "@loginOrWithPassword": {}
++  "@loginOrWithPassword": {},
++  "startIntakeLink": "Not a patient yet? Start here",
++  "@startIntakeLink": {
++    "description": "Login screen link to the site page where new patients choose services and answer the intake"
++  }
+ }
+diff --git a/lib/l10n/app_pt.arb b/lib/l10n/app_pt.arb
+index daadea06..3adb8e80 100644
+--- a/lib/l10n/app_pt.arb
++++ b/lib/l10n/app_pt.arb
+@@ -1182,5 +1182,6 @@
+     "sharingNotesText": "O que os seus outros profissionais anotaram.",
+     "webHandoffLinkLabel": "Entrar com a conta Google",
+     "webHandoffLinkSubtitle": "Abre o site do ALMOVA no navegador",
+-    "loginOrWithPassword": "ou com usuário e senha"
++    "loginOrWithPassword": "ou com usuário e senha",
++    "startIntakeLink": "Ainda não é paciente? Comece aqui"
+ }
+diff --git a/lib/l10n/app_pt_BR.arb b/lib/l10n/app_pt_BR.arb
+index 3d80f930..57b8fb07 100644
+--- a/lib/l10n/app_pt_BR.arb
++++ b/lib/l10n/app_pt_BR.arb
+@@ -1365,5 +1365,6 @@
+     "sharingBodyMeasurementsText": "Seus últimos registros de peso e as medidas das avaliações nutricionais (sem as anotações e metas do nutricionista).",
+     "sharingNotes": "Observações dos profissionais",
+     "sharingNotesText": "O que os seus outros profissionais anotaram.",
+-    "loginOrWithPassword": "ou com usuário e senha"
++    "loginOrWithPassword": "ou com usuário e senha",
++    "startIntakeLink": "Ainda não é paciente? Comece aqui"
+ }
+diff --git a/test/features/auth/screens/auth_screen_test.dart b/test/features/auth/screens/auth_screen_test.dart
+index d0b9b783..3cee8b63 100644
+--- a/test/features/auth/screens/auth_screen_test.dart
++++ b/test/features/auth/screens/auth_screen_test.dart
+@@ -782,6 +782,30 @@ void main() {
+       expect(state, isNotEmpty);
+     });
+ 
++    testWidgets('New people are sent to the start page of the site', (
++      WidgetTester tester,
++    ) async {
++      final original = UrlLauncherPlatform.instance;
++      final fake = _FakeUrlLauncher();
++      UrlLauncherPlatform.instance = fake;
++      addTearDown(() => UrlLauncherPlatform.instance = original);
++
++      await tester.binding.setSurfaceSize(const Size(1080, 1920));
++      tester.view.devicePixelRatio = 1.0;
++      await tester.pumpWidget(getWidget());
++      await tester.pumpAndSettle();
++
++      await tester.ensureVisible(find.byKey(const Key('startIntakeLink')));
++      await tester.tap(find.byKey(const Key('startIntakeLink')));
++      await tester.pumpAndSettle();
++      expect(fake.launchedUrl, 'https://wger.de/comecar');
++
++      // Only on the login: registering is the other way in
++      await tester.tap(find.byKey(const Key('toggleActionButton')));
++      await tester.pumpAndSettle();
++      expect(find.byKey(const Key('startIntakeLink')), findsNothing);
++    });
++
+     testWidgets('Advanced footer shows indicator suffix for custom server', (
+       WidgetTester tester,
+     ) async {
+-- 
+2.43.0
+
