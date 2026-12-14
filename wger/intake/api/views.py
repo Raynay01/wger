@@ -301,7 +301,8 @@ class IntakeDocumentViewSet(viewsets.GenericViewSet):
 
     def get_queryset(self):
         documents = IntakeDocument.objects.select_related('intake')
-        if team.is_team(self.request.user):
+        user = self.request.user
+        if team.is_team(user) and not team.needs_mfa(user):
             return documents.filter(intake__status=IntakeStatus.SUBMITTED) | documents.filter(
                 intake__user=self.request.user
             )
@@ -319,8 +320,17 @@ class TeamIntakeViewSet(viewsets.GenericViewSet):
     permission_classes = [IsAuthenticated]
 
     def get_queryset(self):
-        if not team.is_team(self.request.user):
+        user = self.request.user
+        if not team.is_team(user):
             raise exceptions.PermissionDenied()
+        # Health data: the same second step as the professional area
+        if team.needs_mfa(user):
+            raise exceptions.PermissionDenied(
+                {
+                    'detail': 'Ative a verificação em duas etapas para ler as anamneses.',
+                    'code': 'mfa_required',
+                }
+            )
         return (
             Intake.objects.filter(status=IntakeStatus.SUBMITTED)
             .select_related('user')

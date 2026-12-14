@@ -31,6 +31,10 @@ from django.urls import reverse
 
 # Third Party
 from allauth.account.models import EmailAddress
+from allauth.mfa.totp.internal.auth import (
+    TOTP,
+    generate_totp_secret,
+)
 from PIL import Image
 from rest_framework import status
 from rest_framework.test import APITestCase
@@ -328,6 +332,28 @@ class IntakeApiTestCase(BaseTestCase, APITestCase):
         IntakeRecipient.objects.update(active=False)
         self.client.force_authenticate(self.recipient)
         self.assertEqual(self.client.get(reverse('intake-team-list')).status_code, 403)
+
+    @override_settings(CARE_PROFESSIONAL_MFA=True)
+    def test_the_team_needs_two_step_verification(self):
+        intake = self.start()
+        self.client.post(
+            reverse('intake-add-document', kwargs={'pk': intake['id']}),
+            {'file': SimpleUploadedFile('laudo.pdf', PDF)},
+            format='multipart',
+        )
+        self.save(intake['id'], PHYSIO_ANSWERS)
+        self.submit(intake['id'])
+        file_url = reverse('intake-document-file', kwargs={'pk': IntakeDocument.objects.get().pk})
+
+        self.client.force_authenticate(self.recipient)
+        response = self.client.get(reverse('intake-team-list'))
+        self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
+        self.assertEqual(response.data['code'], 'mfa_required')
+        self.assertEqual(self.client.get(file_url).status_code, status.HTTP_404_NOT_FOUND)
+
+        TOTP.activate(self.recipient, generate_totp_secret())
+        self.assertEqual(self.client.get(reverse('intake-team-list')).status_code, 200)
+        self.assertEqual(self.client.get(file_url).status_code, status.HTTP_200_OK)
 
     def test_without_recipients_nothing_is_sent_and_the_intake_still_goes_through(self):
         IntakeRecipient.objects.all().delete()

@@ -25,6 +25,7 @@ report for the team.
 
 # Standard Library
 import datetime
+import re
 from dataclasses import (
     dataclass,
     field,
@@ -46,6 +47,9 @@ NONE = 'nenhum'
 """Option meaning "none of these", exclusive in multiple choice"""
 
 MAX_TEXT = 2000
+
+# Text questions holding a phone number: Brazilian, with area code (country code optional)
+PHONE_QUESTIONS = {'whatsapp'}
 
 # Regions of the body map, front and back view
 BODY_REGIONS = {
@@ -1091,6 +1095,8 @@ def clean_answer(question: Question, value):
     if kind in ('text', 'longtext'):
         if not isinstance(value, str):
             raise AnswerError('texto esperado')
+        if question.id in PHONE_QUESTIONS and not 10 <= len(re.sub(r'\D', '', value)) <= 13:
+            raise AnswerError('número com DDD esperado')
         return value.strip()[:MAX_TEXT] or None
     if kind in ('single', 'yesno'):
         if value not in values:

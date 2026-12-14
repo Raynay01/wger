@@ -120,7 +120,13 @@ an explicit consent, which is recorded (`/api/v2/consent/`).
   `ComboDiscount`), provisionally R$ 199 nutrition, R$ 149 training and
   R$ 180 physiotherapy a month, 10 % off for two services and 15 % for three.
   The birthdate goes to the profile; intakes are part of the data export and
-  go with the account.
+  go with the account. The WhatsApp answer must be a number with area code.
+  With `CARE_PROFESSIONAL_MFA`, the team reads intakes and their documents only
+  with two-step verification turned on (`code: mfa_required` otherwise). In the
+  web app, `/comecar` picks the services, `/comecar/anamnese` is the
+  step-by-step form (progress bar, autosave, body map with front and back
+  views, review before sending), `/comecar/planos` shows the plans with
+  WhatsApp links to the team, and `/pro/triagem` lists the intakes received.
 * The ALMOVA mobile app logs in with the account of the web app, also for
   accounts created with Google that have no password: the app opens
   `/user/app-auth/` of the web app, which after the login there asks the user to

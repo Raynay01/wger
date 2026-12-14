@@ -81,6 +81,14 @@ class AnswerTestCase(SimpleTestCase):
         with self.assertRaises(q.AnswerError):
             q.clean_answer(weight, 'muito')
 
+    def test_whatsapp_needs_a_number_with_area_code(self):
+        phone = q.questions_for([q.NUTRITION])['whatsapp']
+        self.assertEqual(q.clean_answer(phone, '(14) 99999-0000'), '(14) 99999-0000')
+        self.assertEqual(q.clean_answer(phone, '+55 14 99999-0000'), '+55 14 99999-0000')
+        for bad in ('Teste', '99999-0000', '1234567890123456'):
+            with self.assertRaises(q.AnswerError):
+                q.clean_answer(phone, bad)
+
     def test_body_map_and_grid(self):
         questions = q.questions_for([q.PHYSIO])
         self.assertEqual(

@@ -36,6 +36,7 @@ from django.utils import timezone
 from allauth.account.models import EmailAddress
 
 # wger
+from wger.care import mfa
 from wger.intake import questionnaire
 from wger.intake.models import (
     ComboDiscount,
@@ -67,6 +68,11 @@ def is_team(user: User) -> bool:
         .filter(lowered__in=emails)
         .exists()
     )
+
+
+def needs_mfa(user: User) -> bool:
+    """A team member still without two-step verification (CARE_PROFESSIONAL_MFA)"""
+    return settings.CARE_PROFESSIONAL_MFA and not mfa.mfa_enabled(user)
 
 
 def link(path: str) -> str:
