@@ -1,0 +1,56 @@
+# ALMOVA ligado o tempo todo: servidor na Hostinger
+
+Servidor pago pequeno, no Brasil, sem CNPJ. Os nomes das telas da Hostinger
+podem mudar um pouco; se algo estiver diferente, mande um print (sem senhas).
+
+## 1. Contratar (10 min)
+
+1. Em **hostinger.com.br**, abra **VPS** e escolha o plano **KVM 2** (2 núcleos,
+   8 GB de memória, 100 GB de disco). O KVM 1 (4 GB) fica no limite para o
+   ALMOVA: o antivírus chega a 1,9 GB na atualização diária.
+2. Período: o anual sai mais barato por mês, mas é cobrado de uma vez; o mensal
+   custa mais. Confira o total na tela de pagamento. Há 30 dias para pedir o
+   dinheiro de volta.
+3. **Não** acrescente domínio, e-mail ou backup extra: o ALMOVA já tem backup, e
+   o endereço pode ser o DuckDNS (grátis) no começo.
+
+## 2. Configurar o servidor (5 min)
+
+No painel da Hostinger (hPanel), ao configurar a VPS:
+
+- **Local do servidor:** **Brasil (São Paulo)**, se aparecer na lista. Os dados
+  de saúde ficam no país.
+- **Sistema operacional:** **Ubuntu 24.04**, o "sistema operacional puro", sem
+  painel de controle (nada de cPanel, CyberPanel, CloudPanel ou similares).
+- **Senha do root:** crie uma senha forte e guarde num gerenciador de senhas.
+  Não mande no chat.
+
+Quando a VPS ficar pronta, anote o **endereço IP** (aparece no resumo da VPS).
+
+Se o painel tiver um **firewall** da VPS ligado, libere as portas **22** (SSH),
+**80** e **443** (TCP). Se estiver desligado, não precisa mexer.
+
+## 3. Endereço, login com Google e instalação
+
+Siga `HOMOLOGACAO-GRATUITA.md` a partir da seção 3:
+
+- **seção 3:** endereço grátis no DuckDNS, com o IP da Hostinger;
+- **seção 4:** ID do cliente Google, com esse endereço nas origens autorizadas;
+- **seção 5:** os dois comandos de instalação, com uma diferença na entrada:
+
+```bash
+ssh root@IP-DO-SERVIDOR
+```
+
+(Ele pede a senha do root do passo 2. No Windows, use o PowerShell.)
+
+Já dentro do servidor, os mesmos dois comandos da seção 5. O script instala o
+Docker, abre as portas, gera as senhas, liga o HTTPS e carrega os dados; leva
+de 15 a 30 minutos.
+
+## 4. Depois
+
+- Me mande o **endereço** (ex.: `almova.duckdns.org`): eu gero o APK do Android
+  apontando para ele.
+- Antes de pacientes de verdade: a fase 2 de `O-QUE-FALTA.md` (advogado,
+  backup com a chave guardada por você, domínio próprio).

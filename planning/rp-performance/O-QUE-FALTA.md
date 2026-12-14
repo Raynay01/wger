@@ -10,9 +10,9 @@ passo diz onde ele entra.
 ## Fase 1: homologação gratuita (testar no celular)
 
 **Sem CNPJ:** a Oracle não aceita o cadastro (no Brasil, só como empresa). Para
-testar já, de graça, siga `TESTE-CODESPACES.md` no lugar dos passos 2, 3 e 5;
-o passo 4 (Google) continua. Com CNPJ, os passos abaixo deixam o ALMOVA no ar o
-tempo todo.
+deixar o ALMOVA ligado o tempo todo, use um servidor pago pequeno:
+`SERVIDOR-HOSTINGER.md` no lugar do passo 2 (os passos 3 a 8 continuam iguais).
+Só para testar, de graça e não o tempo todo: `TESTE-CODESPACES.md`.
 
 | # | O que fazer | Onde está explicado | O que me passar |
 |---|---|---|---|
