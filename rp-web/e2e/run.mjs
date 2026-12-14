@@ -190,6 +190,42 @@ try {
     log('A página "Baixar o app" abre sem login e, no iPhone, mostra primeiro como instalar pelo Safari');
   }
 
+  // A new person picks the services and goes to the intake, logging in on the way
+  {
+    const phone = await browser.newContext({ ...playwright.devices['Pixel 7'], locale: 'pt-BR' });
+    const page = await phone.newPage();
+    watch(page, 'comecar');
+    await page.goto(`${WEB}/`);
+    await page.getByRole('link', { name: 'Começar', exact: true }).click();
+    await page.getByRole('button', { name: /Fisioterapia/ }).click();
+    await page.getByRole('button', { name: /Começar a anamnese/ }).click();
+    await page.waitForURL(/\/entrar\?next=/);
+    if (!(await page.locator('input[name=username]').isVisible())) {
+      await page.getByText('Acesso de desenvolvimento').click();
+    }
+    await page.fill('input[name=username]', users.dani);
+    await page.fill('input[name=password]', PASSWORD);
+    await page.click('form[action="/api/auth/password"] button[type=submit]');
+    await page.waitForURL(/\/comecar\/anamnese\?servicos=physio/);
+    await page.getByText(/^Etapa 1 de \d+/).waitFor();
+    // A required question blocks the next step
+    await page.getByRole('button', { name: 'Próximo' }).click();
+    await page.getByText('Responda para continuar.').first().waitFor();
+    await page.getByLabel('WhatsApp para contato').fill('14 99999-0000');
+    await page.getByText('Salvo', { exact: true }).waitFor();
+    await page.reload();
+    assert((await page.getByLabel('WhatsApp para contato').inputValue()) === '14 99999-0000', 'a resposta ficou salva');
+    await shot(page, '00-anamnese');
+
+    const plans = await (await browser.newContext()).newPage();
+    watch(plans, 'planos');
+    await plans.goto(`${WEB}/comecar/planos?servicos=physio`);
+    await plans.getByText('R$ 180,00').waitFor();
+    await plans.context().close();
+    await phone.close();
+    log('Começar: escolhe a fisioterapia, entra e volta para a anamnese, que bloqueia sem as obrigatórias e salva sozinha; planos sem login');
+  }
+
   // The site installs as an app and shows its own page without a connection
   {
     const phone = await browser.newContext({ ...playwright.devices['Pixel 7'], locale: 'pt-BR' });
@@ -560,7 +596,7 @@ try {
   await carla.getByText('Último registro de fisioterapia: hoje').waitFor();
   await carla.goto(`${WEB}/pro/mensagens`);
   await carla.getByText('2 novas').waitFor();
-  await carla.getByRole('link', { name: /Ana/ }).click();
+  await carla.getByRole('link', { name: /^Ana\b/ }).click();
   await carla.getByText('Doeu um pouco no fim.', { exact: false }).waitFor();
   const videoSrc = await carla.locator('ol[aria-label=Mensagens] video').getAttribute('src');
   const partial = await carla.evaluate(async src => {

@@ -5,6 +5,11 @@ deste repositório. Next.js 16 (App Router), React 19 e Tailwind CSS 4, tudo em 
 
 - **Paciente** (`/app`): Meu Dia (treino, refeições, metas, água e fisioterapia do dia), convites com consentimento,
   compartilhamento por escopo, evolução e privacidade (baixar os dados, pedir a exclusão da conta).
+- **Começar** (`/comecar`, sem login): a pessoa escolhe nutrição, treino e/ou fisioterapia e responde uma anamnese
+  só (`/comecar/anamnese`, depois de entrar), com as perguntas em comum uma vez, barra de progresso, salvamento
+  automático, perguntas que aparecem conforme as respostas, mapa do corpo (frente e costas), anexos (exames, laudos)
+  e revisão antes de enviar. Sinais de alerta aparecem com orientação de procurar atendimento, sem diagnóstico. Ao
+  enviar, a equipe recebe um e-mail e a pessoa vê os planos (`/comecar/planos`) com links de WhatsApp.
 - **Profissional** (`/pro`): organização e registro no conselho, convites, ficha do paciente (prescrições, diário,
   registros de treino e dor, dados compartilhados, observações), construtores de dieta, treino e protocolo,
   publicação e versões, e alertas de dor.
@@ -37,6 +42,15 @@ iPhone, Safari > Compartilhar > Adicionar à Tela de Início. Abre em tela cheia
 - `public/sw.js`: sem internet, mostra `public/offline.html`. Guarda no celular só essa página e os arquivos dela,
   nunca páginas com dados de saúde.
 - `src/components/InstallHint.tsx`: o aviso de instalação, que some depois de instalado ou de "Agora não".
+
+## Anamneses e planos
+
+Quem recebe as anamneses e os valores dos planos se configura no painel administrativo do Django (`/admin/`, seção
+"Intake"): "Intake recipients" (nome, e-mail e WhatsApp de cada pessoa da equipe), "Service plans" (nome, valor
+mensal e o que inclui) e "Combo discounts" (desconto para dois ou três serviços). A equipe lê as anamneses em
+`/pro/triagem` entrando com o mesmo e-mail cadastrado (confirmado, como no login com Google) e com a verificação em
+duas etapas ativada. O WhatsApp de cada pessoa da equipe aparece para o paciente como link `wa.me`; nada é enviado
+automaticamente pelo WhatsApp.
 
 ## Convites por e-mail
 

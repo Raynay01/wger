@@ -25,6 +25,7 @@ export default async function ProfessionalLayout({ children }: { children: React
         { href: '/pro/pacientes/novo', label: 'Convidar' },
         { href: '/pro/alimentos', label: 'Alimentos' },
         { href: '/pro/alertas', label: 'Alertas de dor' },
+        { href: '/pro/triagem', label: 'Anamneses' },
         { href: '/pro/configurar', label: 'Configurações' },
         { href: '/conta/seguranca', label: 'Conta' },
       ]}

@@ -45,8 +45,11 @@ export default async function Home() {
             você cuida da sua parte, com o que você autorizar compartilhar.
           </p>
           <div className="mt-8 flex flex-wrap gap-3">
-            <LinkButton href="/entrar" variant="secondary">
-              Começar com Google
+            <LinkButton href="/comecar" variant="secondary">
+              Começar
+            </LinkButton>
+            <LinkButton href="/comecar/planos" variant="ghost" className="text-white hover:bg-navy-800">
+              Ver planos
             </LinkButton>
             <LinkButton href="/baixar" variant="ghost" className="text-white hover:bg-navy-800">
               Baixar o app
