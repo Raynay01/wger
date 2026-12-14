@@ -45,9 +45,10 @@ iPhone, Safari > Compartilhar > Adicionar à Tela de Início. Abre em tela cheia
 
 ## Anamneses e planos
 
-Quem recebe as anamneses e os valores dos planos se configura no painel administrativo do Django (`/admin/`, seção
-"Intake"): "Intake recipients" (nome, e-mail e WhatsApp de cada pessoa da equipe), "Service plans" (nome, valor
-mensal e o que inclui) e "Combo discounts" (desconto para dois ou três serviços). A equipe lê as anamneses em
+Quem recebe as anamneses e os valores dos planos se configura no servidor com `manage.py intake-team` (`list`,
+`add email --name --whatsapp`, `remove email`, `price serviço valor`; passo a passo em
+`planning/rp-performance/SERVIDOR-HOSTINGER.md`) ou no admin do Django, seção "Intake", que não fica publicado na
+internet. A equipe lê as anamneses em
 `/pro/triagem` entrando com o mesmo e-mail cadastrado (confirmado, como no login com Google) e com a verificação em
 duas etapas ativada. O WhatsApp de cada pessoa da equipe aparece para o paciente como link `wa.me`; nada é enviado
 automaticamente pelo WhatsApp.

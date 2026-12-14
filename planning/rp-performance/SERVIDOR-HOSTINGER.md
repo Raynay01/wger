@@ -48,7 +48,52 @@ Já dentro do servidor, os mesmos dois comandos da seção 5. O script instala o
 Docker, abre as portas, gera as senhas, liga o HTTPS e carrega os dados; leva
 de 15 a 30 minutos.
 
-## 4. Depois
+## 4. Cadastrar a equipe e conferir os preços (5 min)
+
+Quem recebe as anamneses e aparece nos botões de WhatsApp da página de planos.
+No servidor, na pasta do ALMOVA:
+
+```bash
+cd ~/almova/extras/docker/almova
+```
+
+Um comando por pessoa da equipe (o e-mail é o Gmail com que ela entra no site;
+WhatsApp com DDD):
+
+```bash
+sudo docker compose exec web python3 manage.py intake-team add seu@gmail.com --name "Seu nome" --whatsapp 14999990000
+```
+
+Para ver como está (equipe, planos e descontos):
+
+```bash
+sudo docker compose exec web python3 manage.py intake-team list
+```
+
+Para mudar um preço (`nutrition`, `training` ou `physio`):
+
+```bash
+sudo docker compose exec web python3 manage.py intake-team price physio 180
+```
+
+Para tirar alguém da equipe: `intake-team remove email@gmail.com`.
+
+Para ler as anamneses no site (`/pro/triagem`), cada pessoa da equipe entra com
+esse Gmail e ativa a verificação em duas etapas (Conta > Segurança, com o
+Google Authenticator).
+
+## 5. E-mails (Brevo, grátis)
+
+Sem isso o site funciona, mas nenhum e-mail sai (aviso de anamnese, convites).
+Crie a conta em brevo.com, gere a chave SMTP e coloque no `homolog.env` do
+servidor `ENABLE_EMAIL=True`, `EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_HOST_USER`,
+`EMAIL_HOST_PASSWORD` e `FROM_EMAIL` (o remetente que o Brevo validou). Depois:
+
+```bash
+sudo docker compose up -d
+```
+
+## 6. Depois
 
 - Me mande o **endereço** (ex.: `almova.duckdns.org`): eu gero o APK do Android
   apontando para ele, publico no GitHub e te passo um comando para colocá-lo
