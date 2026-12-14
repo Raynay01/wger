@@ -140,6 +140,10 @@ services:
     env_file: ${ALMOVA_ENV_FILE:-homolog.env}
     environment:
       KINUTRI_API_URL: http://web:8000
+      ALMOVA_DOWNLOAD_DIR: /srv/download
+    volumes:
+      # The Android app offered on /baixar (publicar-apk.sh puts it there)
+      - ./download:/srv/download:ro
     depends_on:
       web:
         condition: service_healthy

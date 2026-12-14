@@ -211,6 +211,12 @@ an explicit consent, which is recorded (`/api/v2/consent/`).
   install dialog, or the steps of Safari's share menu). A service worker shows
   a page of its own without a connection; it keeps only that page on the
   device, never pages with health data. The web app image now ships `public/`.
+* The ALMOVA web app has a public "Baixar o app" page (`/baixar`): on Android it
+  offers the app's APK published on the server, with the steps to install it
+  outside the Play Store; on the iPhone, the steps to install the site from
+  Safari. `extras/docker/almova/publicar-apk.sh` publishes or replaces the APK
+  (download or local file, checked to be an APK and against an optional
+  sha256), which the site serves from `download/` without a restart.
 * Brazilian Portuguese (`pt-BR`) catalog with the trophy names and
   descriptions; every other string falls back to Portuguese (`pt`).
 * `/api/v2/measurement/` accepts a `metric_type` instead of a `category` id when

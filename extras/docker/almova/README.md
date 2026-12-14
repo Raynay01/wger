@@ -46,6 +46,19 @@ GitHub, só dados de teste): `bash codespaces.sh` dentro do Codespace
 `planning/rp-performance/TESTE-CODESPACES.md`). Ele roda o `instalar.sh` com
 `ALMOVA_NO_HTTPS=1`, sem o Caddy.
 
+O app Android sai pela página **"Baixar o app"** do site (`/baixar`), sem loja.
+Para publicar ou atualizar o APK (ele precisa ter sido construído com o
+endereço deste servidor):
+
+```bash
+sudo bash publicar-apk.sh https://github.com/.../ALMOVA.apk <sha256>
+```
+
+O script baixa (ou copia um arquivo local), confere que é um APK e o sha256, e
+troca o arquivo de uma vez em `download/almova.apk`, que o site lê a cada
+acesso: não precisa reiniciar nada. No iPhone, a mesma página ensina a
+instalar o site como app.
+
 Em servidores ARM (como os gratuitos da Oracle) o antivírus é construído desta
 pasta (`clamav/`, via `compose.arm64.yml`): a imagem oficial do ClamAV só
 existe para x86. O script detecta e configura (`COMPOSE_FILE` no `.env`).

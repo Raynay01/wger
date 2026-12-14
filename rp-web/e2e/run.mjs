@@ -176,6 +176,20 @@ try {
     log('Política de privacidade, termos de uso e exclusão da conta abrem sem login, com link na entrada');
   }
 
+  // Where people get the app, without a store
+  {
+    const phone = await browser.newContext({ ...playwright.devices['iPhone 13'], locale: 'pt-BR' });
+    const page = await phone.newPage();
+    watch(page, 'baixar');
+    const response = await page.goto(`${WEB}/baixar`);
+    assert(response.status() === 200, '/baixar sem login');
+    const sections = await page.locator('section h2').allInnerTexts();
+    assert(sections[0] === 'iPhone', `no iPhone, o passo a passo do iPhone primeiro: ${sections}`);
+    await page.getByText('Adicionar à Tela de Início').first().waitFor();
+    await phone.close();
+    log('A página "Baixar o app" abre sem login e, no iPhone, mostra primeiro como instalar pelo Safari');
+  }
+
   // The site installs as an app and shows its own page without a connection
   {
     const phone = await browser.newContext({ ...playwright.devices['Pixel 7'], locale: 'pt-BR' });

@@ -51,6 +51,9 @@ de 15 a 30 minutos.
 ## 4. Depois
 
 - Me mande o **endereço** (ex.: `almova.duckdns.org`): eu gero o APK do Android
-  apontando para ele.
+  apontando para ele, publico no GitHub e te passo um comando para colocá-lo
+  no site. A partir daí, pacientes e profissionais baixam o app em
+  `https://almova.duckdns.org/baixar`: no Android, o APK; no iPhone, o passo a
+  passo para instalar o site como app.
 - Antes de pacientes de verdade: a fase 2 de `O-QUE-FALTA.md` (advogado,
   backup com a chave guardada por você, domínio próprio).

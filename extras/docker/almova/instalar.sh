@@ -103,6 +103,8 @@ NEXT_PUBLIC_GOOGLE_CLIENT_ID=$NEXT_PUBLIC_GOOGLE_CLIENT_ID
 ${ACME_CA_OPTION:+ACME_CA_OPTION=$ACME_CA_OPTION}
 EOF
 chmod 600 .env
+# The Android app of the "Baixar o app" page goes here (publicar-apk.sh)
+mkdir -p download && chmod 755 download
 
 set_env() {
     # set_env NAME VALUE: replaces the line NAME=... of homolog.env

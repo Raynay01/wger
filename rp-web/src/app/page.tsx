@@ -48,6 +48,9 @@ export default async function Home() {
             <LinkButton href="/entrar" variant="secondary">
               Começar com Google
             </LinkButton>
+            <LinkButton href="/baixar" variant="ghost" className="text-white hover:bg-navy-800">
+              Baixar o app
+            </LinkButton>
           </div>
         </section>
 
@@ -62,6 +65,9 @@ export default async function Home() {
 
         <footer className="flex flex-wrap gap-x-4 gap-y-2 text-xs text-navy-100/70">
           <span>Código-fonte disponível sob a licença AGPL-3.0, baseado no projeto wger.</span>
+          <Link className="underline" href="/baixar">
+            Baixar o app
+          </Link>
           <Link className="underline" href="/privacidade">
             Política de privacidade
           </Link>
