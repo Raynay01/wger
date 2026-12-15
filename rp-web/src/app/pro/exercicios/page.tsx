@@ -5,7 +5,8 @@ import { ExerciseSearchBox } from '@/components/ExerciseSearchBox';
 import { ExerciseThumb } from '@/components/ExerciseThumb';
 import { Badge, Button, Card, Empty, Field, inputClass } from '@/components/ui';
 import { api } from '@/lib/api';
-import { exerciseNames, rehabExercises, searchExercises, strengthExercises } from '@/lib/catalog';
+import { exerciseNames, powerliftingExercises, rehabExercises, searchExercises, strengthExercises } from '@/lib/catalog';
+import { LIFT_FILTERS } from '@/lib/powerlifting';
 import { freeMedia } from '@/lib/exerciseMedia';
 import { normalizeName, rehabGroupsAskedBy, type RehabGroup } from '@/lib/rehabGroups';
 import { professionalContext } from '@/lib/roles';
@@ -28,6 +29,7 @@ export const metadata: Metadata = { title: 'Exercícios' };
 /** Tabs of the library */
 const TABS: { key: string; label: string; groups: RehabGroup[] }[] = [
   { key: 'musculacao', label: 'Musculação', groups: [] },
+  { key: 'powerlifting', label: 'Powerlifting', groups: [] },
   { key: 'fisioterapia', label: 'Fisioterapia', groups: ['liberacao'] },
   { key: 'alongamento', label: 'Alongamento e mobilidade', groups: ['alongamento', 'mobilidade'] },
   { key: 'estabilidade', label: 'Ativação e estabilidade', groups: ['estabilidade'] },
@@ -38,9 +40,9 @@ const STRENGTH_SHOWN = 80;
 export default async function ExerciseLibraryPage({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string; grupo?: string; regiao?: string; erro?: string }>;
+  searchParams: Promise<{ q?: string; grupo?: string; regiao?: string; mov?: string; erro?: string }>;
 }) {
-  const { q = '', grupo, regiao, erro } = await searchParams;
+  const { q = '', grupo, regiao, mov, erro } = await searchParams;
   // Old links to the mobility group open the joined tab
   const chosenGroup = grupo === 'mobilidade' ? 'alongamento' : grupo;
   // Searching "fisioterapia" or "reabilitação" opens the physiotherapy tab
@@ -55,7 +57,13 @@ export default async function ExerciseLibraryPage({
     teamVideos(),
     exerciseNames(),
     freeMedia(),
-    !tab ? Promise.resolve([]) : tab.key === 'musculacao' ? strengthExercises(region, cardio) : rehabExercises(tab.groups),
+    !tab
+      ? Promise.resolve([])
+      : tab.key === 'musculacao'
+        ? strengthExercises(region, cardio)
+        : tab.key === 'powerlifting'
+          ? powerliftingExercises(mov)
+          : rehabExercises(tab.groups),
     professionalContext(),
   ]);
   const thumbOf = (id: number) => {
@@ -131,6 +139,19 @@ export default async function ExerciseLibraryPage({
                 {CATEGORY_NAMES[category.name] ?? category.name}
               </Link>
             ))}
+        </nav>
+      )}
+
+      {tab?.key === 'powerlifting' && (
+        <nav aria-label="Movimentos" className="flex flex-wrap gap-2">
+          <Link href="/pro/exercicios?grupo=powerlifting" className={chip(!LIFT_FILTERS.some(f => f.key === mov))}>
+            Todos
+          </Link>
+          {LIFT_FILTERS.map(filter => (
+            <Link key={filter.key} href={`/pro/exercicios?grupo=powerlifting&mov=${filter.key}`} className={chip(mov === filter.key)}>
+              {filter.label}
+            </Link>
+          ))}
         </nav>
       )}
 

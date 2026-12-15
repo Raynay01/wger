@@ -258,6 +258,14 @@ an explicit consent, which is recorded (`/api/v2/consent/`).
   the physiotherapist (`/api/v2/pain-record/`, `pain-record/alerts/`), exercise
   records and functional assessments (`/api/v2/functional-assessment/`).
 
+### Powerlifting variations
+The `import-powerlifting` command adds powerlifting variations missing from
+the library (pause, tempo, low and high bar, safety bar, Spoto, touch and go,
+feet-up bench, paused, halting and block-pull deadlifts, sumo variations) with
+names in Portuguese and English, and `import-free-exercise-db` gives
+Portuguese names to the barbell, band and chain variations of free-exercise-db.
+The ALMOVA install script runs both on every update.
+
 ### Professional subscription
 Professionals (active members of an organization) use the professional area
 free for `CARE_PROFESSIONAL_TRIAL_DAYS`, then pay a month at a time

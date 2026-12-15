@@ -710,7 +710,15 @@ try {
   await bruno.getByRole('navigation', { name: 'Regiões' }).getByRole('link', { name: 'Pernas', exact: true }).click();
   await bruno.waitForURL(/regiao=\d+/);
   await shot(bruno, '04e-biblioteca-musculacao');
-  log('A biblioteca tem abas de musculação (por região), fisioterapia, ativação e estabilidade, e alongamento e mobilidade; a busca "fisioterapia" abre a fisioterapia');
+  await bruno.getByRole('link', { name: 'Powerlifting', exact: true }).click();
+  await bruno.getByRole('link', { name: 'Agachamento com pausa' }).waitFor();
+  await bruno.getByRole('link', { name: /Supino Spoto/ }).waitFor();
+  assert(!(await bruno.getByText('Supino reto com halteres', { exact: true }).isVisible()), 'powerlifting sem halteres');
+  await bruno.getByRole('navigation', { name: 'Movimentos' }).getByRole('link', { name: 'Supino', exact: true }).click();
+  await bruno.waitForURL(/mov=supino/);
+  assert(!(await bruno.getByRole('link', { name: 'Agachamento com pausa' }).isVisible()), 'filtro de supino sem agachamento');
+  await shot(bruno, '04f-biblioteca-powerlifting');
+  log('A biblioteca tem abas de musculação (por região), powerlifting (agachamento, supino e terra), fisioterapia, ativação e estabilidade, e alongamento e mobilidade; a busca "fisioterapia" abre a fisioterapia');
 
   // Periodization: two phases, the first with the routine
   await bruno.goto(`${WEB}/pro`);

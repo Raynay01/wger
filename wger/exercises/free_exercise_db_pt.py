@@ -13,7 +13,7 @@
 # You should have received a copy of the GNU Affero General Public License
 # along with Workout Manager.  If not, see <http://www.gnu.org/licenses/>.
 
-"""Portuguese names of the stretching and mobility exercises of free-exercise-db"""
+"""Portuguese names of exercises of free-exercise-db: stretching, mobility and powerlifting"""
 
 SMR = 'Liberação miofascial com rolo'
 
@@ -141,4 +141,44 @@ NAMES = {
     'Windmills': 'Mobilidade de tronco: moinho de vento',
     'Worlds_Greatest_Stretch': 'Mobilidade: o melhor alongamento do mundo',
     'Wrist_Circles': 'Mobilidade de punhos: círculos',
+    # Powerlifting: the three lifts and their variations
+    'Barbell_Bench_Press_-_Medium_Grip': 'Supino reto com barra (pegada média)',
+    'Bench_Press_-_Powerlifting': 'Supino de powerlifting',
+    'Bench_Press_-_With_Bands': 'Supino com elásticos',
+    'Bench_Press_with_Chains': 'Supino com correntes',
+    'Reverse_Band_Bench_Press': 'Supino com elástico reverso',
+    'Board_Press': 'Supino com tábua (board press)',
+    'Pin_Presses': 'Supino parcial nos pinos (pin press)',
+    'Floor_Press': 'Supino no chão (floor press)',
+    'Floor_Press_with_Chains': 'Supino no chão com correntes',
+    'Close-Grip_Barbell_Bench_Press': 'Supino fechado com barra',
+    'Wide-Grip_Barbell_Bench_Press': 'Supino aberto com barra',
+    'Box_Squat_with_Bands': 'Agachamento no banco com elásticos',
+    'Box_Squat_with_Chains': 'Agachamento no banco com correntes',
+    'Squat_with_Bands': 'Agachamento com elásticos',
+    'Squats_-_With_Bands': 'Agachamento com barra e elásticos',
+    'Squat_with_Chains': 'Agachamento com correntes',
+    'Reverse_Band_Box_Squat': 'Agachamento no banco com elástico reverso',
+    'Reverse_Band_Power_Squat': 'Agachamento com elástico reverso',
+    'Speed_Box_Squat': 'Agachamento no banco de velocidade',
+    'Speed_Squats': 'Agachamento de velocidade',
+    'Front_Barbell_Squat': 'Agachamento frontal com barra',
+    'Front_Squat_Clean_Grip': 'Agachamento frontal com pegada olímpica',
+    'Narrow_Stance_Squats': 'Agachamento com base fechada',
+    'Wide_Stance_Barbell_Squat': 'Agachamento com barra e base aberta',
+    'Zercher_Squats': 'Agachamento Zercher',
+    'Barbell_Deadlift': 'Levantamento terra com barra',
+    'Deadlift_with_Bands': 'Levantamento terra com elásticos',
+    'Deadlift_with_Chains': 'Levantamento terra com correntes',
+    'Reverse_Band_Deadlift': 'Levantamento terra com elástico reverso',
+    'Sumo_Deadlift_with_Bands': 'Levantamento terra sumô com elásticos',
+    'Sumo_Deadlift_with_Chains': 'Levantamento terra sumô com correntes',
+    'Reverse_Band_Sumo_Deadlift': 'Levantamento terra sumô com elástico reverso',
+    'Rack_Pulls': 'Levantamento terra parcial no rack (rack pull)',
+    'Rack_Pull_with_Bands': 'Levantamento terra parcial no rack com elásticos',
+    'Romanian_Deadlift_from_Deficit': 'Levantamento terra romeno com déficit',
+    'Stiff-Legged_Barbell_Deadlift': 'Levantamento terra com pernas estendidas (stiff)',
+    'Snatch_Deadlift': 'Levantamento terra com pegada de arranco',
+    'Good_Morning_off_Pins': 'Bom dia (good morning) a partir dos pinos',
+    'Stiff_Leg_Barbell_Good_Morning': 'Bom dia (good morning) com pernas estendidas',
 }

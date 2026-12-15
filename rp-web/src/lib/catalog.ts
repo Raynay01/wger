@@ -1,5 +1,6 @@
 import 'server-only';
 
+import { LIFT_FILTERS, isPowerlifting } from './powerlifting';
 import { NOT_STRENGTH_GROUPS, normalizeName, rehabGroupsAskedBy, rehabGroupsOf, type RehabGroup } from './rehabGroups';
 import { apiUrl } from './session';
 
@@ -125,6 +126,19 @@ export async function strengthExercises(category?: number, skipCategory?: number
       continue;
     }
     out.push({ id, name: names.get(id) ?? '' });
+  }
+  return out.sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'));
+}
+
+/** The squat, bench press and deadlift and their variations; one of the three lifts or all */
+export async function powerliftingExercises(lift?: string): Promise<{ id: number; name: string }[]> {
+  const { names, searchable } = await load();
+  const words = LIFT_FILTERS.find(filter => filter.key === lift)?.words;
+  const out: { id: number; name: string }[] = [];
+  for (const [id, text] of searchable) {
+    if (isPowerlifting(text) && (!words || words.some(word => text.includes(word)))) {
+      out.push({ id, name: names.get(id) ?? '' });
+    }
   }
   return out.sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'));
 }
