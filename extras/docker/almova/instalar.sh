@@ -171,6 +171,8 @@ done
 
 docker compose exec -T web python3 manage.py setup-powersync-storage
 docker compose restart powersync >/dev/null
+# nginx keeps the addresses of the containers it started with; recreated ones get new ones
+docker compose restart nginx >/dev/null
 if [ ! -f .dados-base ]; then
     say "Carregando os dados de base"
     # wger's load-fixtures also creates an admin with a known password: not that one
