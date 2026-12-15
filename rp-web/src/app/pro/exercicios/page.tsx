@@ -29,8 +29,8 @@ export const metadata: Metadata = { title: 'Exercícios' };
 const TABS: { key: string; label: string; groups: RehabGroup[] }[] = [
   { key: 'musculacao', label: 'Musculação', groups: [] },
   { key: 'fisioterapia', label: 'Fisioterapia', groups: ['liberacao'] },
-  { key: 'estabilidade', label: 'Ativação e estabilidade', groups: ['estabilidade'] },
   { key: 'alongamento', label: 'Alongamento e mobilidade', groups: ['alongamento', 'mobilidade'] },
+  { key: 'estabilidade', label: 'Ativação e estabilidade', groups: ['estabilidade'] },
 ];
 
 const STRENGTH_SHOWN = 80;
