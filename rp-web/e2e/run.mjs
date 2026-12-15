@@ -1058,6 +1058,47 @@ try {
   await ana.getByText('Sequência', { exact: true }).waitFor();
   log('O personal desativou as conquistas e a sequência da Ana e ativou de novo');
 
+  // From the library: pick an exercise, set the prescription and add it to a student's weekday
+  await bruno.goto(exerciseUrl);
+  await bruno.getByText('Adicionar ao treino de um aluno').waitFor();
+  const anaOption = await bruno.locator('select[name=relationship] option', { hasText: 'Ana' }).first().getAttribute('value');
+  await bruno.locator('select[name=relationship]').selectOption(anaOption);
+  await bruno.locator('select[name=weekday]').selectOption('3');
+  await bruno.getByLabel('Séries').fill('4');
+  await bruno.getByLabel('Repetições').fill('8');
+  await bruno.getByLabel('% de 1RM').fill('75');
+  await bruno.getByLabel('Descanso (s)').fill('120');
+  await bruno.getByRole('button', { name: 'Adicionar ao treino' }).click();
+  await bruno.getByText(/Adicionado ao treino de .* na quarta-feira/).waitFor();
+  await shot(bruno, '04g-adicionar-ao-aluno');
+  await bruno.getByRole('link', { name: 'Ver o treino' }).click();
+  await bruno.getByText(/Quarta-feira/).first().waitFor();
+  await bruno.getByText(/4 × 8/).first().waitFor();
+  await bruno.getByText(/75% de 1RM/).first().waitFor();
+  await bruno.getByRole('button', { name: 'Criar nova versão para editar' }).waitFor();
+  log('Da biblioteca, o personal adicionou o exercício ao treino da Ana na quarta-feira (4 × 8, 75% de 1RM) e liberou');
+
+  // Without any routine, the library creates a weekly one: Monday to Sunday, rest on the days without exercises
+  manageShell(
+    [
+      'from django.contrib.auth.models import User',
+      'from wger.manager.models import Routine',
+      `Routine.objects.filter(user=User.objects.get(username='${users.ana}')).update(status='archived')`,
+    ].join('\n'),
+  );
+  await bruno.goto(exerciseUrl);
+  await bruno.locator('select[name=relationship]').selectOption(anaOption);
+  await bruno.locator('select[name=weekday]').selectOption('5');
+  await bruno.getByLabel('Séries').fill('3');
+  await bruno.getByLabel('Repetições').fill('12');
+  await bruno.getByRole('button', { name: 'Adicionar ao treino' }).click();
+  await bruno.getByText(/Adicionado ao treino de .* na sexta-feira/).waitFor();
+  await bruno.getByRole('link', { name: 'Ver o treino' }).click();
+  await bruno.getByText('Dia 5 · Sexta-feira').waitFor();
+  await bruno.getByText(/3 × 12/).first().waitFor();
+  assert((await bruno.getByText(/^Dia \d · Descanso$/).count()) === 6, 'os outros seis dias ficam de descanso');
+  log('Sem treino, a biblioteca criou a semana da Ana (segunda a domingo) com o exercício na sexta-feira');
+
   // Email notices: on by default, each one can be turned off
   await ana.goto(`${WEB}/conta/avisos`);
   const messagesNotice = ana.getByLabel('Mensagens novas por e-mail');

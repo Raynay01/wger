@@ -154,6 +154,12 @@ an explicit consent, which is recorded (`/api/v2/consent/`).
   and `/pro/exercicios` groups the library into stretching, mobility,
   myofascial release and activation/stability. Searching "fisioterapia" lists
   all of them.
+* Adding an exercise to a student from the library: the exercise page at
+  `/pro/exercicios/<id>` has "Adicionar ao treino de um aluno" (student,
+  weekday, sets, repetitions, rest, load, % of 1RM, RPE, RIR, tempo). It uses
+  the student's draft routine or a new version of the published one; without
+  any, it creates a weekly routine starting on Monday with one day per weekday
+  (rest by default). The change is published to the student unless unticked.
 * Teams add the exercises the library is missing (`/api/v2/exercise-team-new/`:
   Portuguese name, body region and steps, refused when the name already
   exists) and record their video right after. Search results in the library

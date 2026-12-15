@@ -5,8 +5,11 @@ import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { api, ApiError } from '@/lib/api';
 import { CATALOG_TAG, forgetExerciseCatalog } from '@/lib/catalog';
+import { shiftDate } from '@/lib/format';
+import type { Paginated, Routine } from '@/lib/types';
 import { userZone } from '@/lib/userZone';
-import { zonedToUtcIso } from '@/lib/zone';
+import { WEEKDAYS } from '@/lib/weekdays';
+import { todayIn, zonedToUtcIso } from '@/lib/zone';
 
 // Every form posts a hidden "back" path; errors are shown there as ?erro=
 
@@ -486,6 +489,95 @@ export async function addExerciseToDay(formData: FormData) {
     }
   });
   redirect(back(formData));
+}
+
+type DayStructure = { days: { id: number; order: number; name: string; is_rest: boolean; slots: { order: number }[] }[] };
+
+/** True when the routine has one day per weekday (orders 1 to 7, Monday first) */
+function isWeekly(structure: DayStructure): boolean {
+  const orders = structure.days.map(d => d.order).sort((a, b) => a - b);
+  return orders.length === 7 && orders.every((order, index) => order === index + 1);
+}
+
+/**
+ * Adds an exercise from the library to a patient's training on a weekday, the MFIT way.
+ * Uses the routine being edited (or a new version of the published one); without any,
+ * creates a weekly routine starting on Monday with one day per weekday (rest by default),
+ * so the patient's day follows the calendar. Publishes when asked.
+ */
+export async function addExerciseToPatient(formData: FormData) {
+  const relationship = text(formData, 'relationship');
+  const weekday = Number(text(formData, 'weekday'));
+  const dayName = WEEKDAYS[weekday - 1];
+  const exercise = Number(text(formData, 'exercise'));
+  if (!relationship || !dayName || !Number.isInteger(exercise)) {
+    redirect(withParam(back(formData), 'erro', 'Escolha o aluno e o dia da semana.'));
+  }
+  let routineId = '';
+  await attempt(formData, async () => {
+    const routines = (await api<Paginated<Routine>>('routine/', { query: { care_relationship: relationship, limit: 100 } })).results;
+    const draft = routines.find(r => r.status === 'draft');
+    const published = routines.find(r => r.status === 'published');
+    if (draft) {
+      routineId = String(draft.id);
+    } else if (published) {
+      const copy = await api<{ id: number }>(`routine/${published.id}/new-version/`, { method: 'POST' });
+      routineId = String(copy.id);
+    } else {
+      const today = todayIn(await userZone());
+      const sinceMonday = (new Date(`${today}T12:00:00Z`).getUTCDay() + 6) % 7;
+      const start = shiftDate(today, -sinceMonday);
+      const created = await api<{ id: number }>('routine/', {
+        method: 'POST',
+        body: { name: 'Treino semanal', start, end: shiftDate(start, 83), care_relationship: relationship },
+      });
+      routineId = String(created.id);
+      for (let order = 1; order <= 7; order++) {
+        await api('day/', { method: 'POST', body: { routine: created.id, name: '', order, is_rest: true } });
+      }
+    }
+    const structure = await api<DayStructure>(`routine/${routineId}/structure/`);
+    let day = isWeekly(structure) ? structure.days.find(d => d.order === weekday) : structure.days.find(d => d.name === dayName);
+    if (day && day.is_rest) {
+      await api(`day/${day.id}/`, { method: 'PATCH', body: { is_rest: false, name: dayName } });
+    }
+    if (!day) {
+      const order = Math.max(0, ...structure.days.map(d => d.order)) + 1;
+      const created = await api<{ id: number }>('day/', {
+        method: 'POST',
+        body: { routine: Number(routineId), name: dayName, order, is_rest: false },
+      });
+      day = { id: created.id, order, name: dayName, is_rest: false, slots: [] };
+    }
+    const order = Math.max(0, ...day.slots.map(slot => slot.order)) + 1;
+    const slot = await api<{ id: number }>('slot/', { method: 'POST', body: { day: day.id, order } });
+    const percent = optionalNumber(formData, 'percent');
+    const comment = [percent !== null ? `${percent}% de 1RM` : '', text(formData, 'comment')]
+      .filter(Boolean)
+      .join(' · ')
+      .slice(0, 100);
+    const entry = await api<{ id: number }>('slot-entry/', {
+      method: 'POST',
+      body: { slot: slot.id, exercise, order: 1, comment, tempo: text(formData, 'tempo'), rpe: optionalNumber(formData, 'rpe') },
+    });
+    const configs: [string, number | null][] = [
+      ['sets-config', optionalNumber(formData, 'sets')],
+      ['repetitions-config', optionalNumber(formData, 'repetitions')],
+      ['weight-config', optionalNumber(formData, 'weight')],
+      ['rir-config', optionalNumber(formData, 'rir')],
+      ['rest-config', optionalNumber(formData, 'rest')],
+    ];
+    for (const [endpoint, value] of configs) {
+      if (value !== null) {
+        await api(`${endpoint}/`, { method: 'POST', body: { slot_entry: entry.id, iteration: 1, value } });
+      }
+    }
+    if (formData.get('publish') === 'on') {
+      const result = await api<{ id: number }>(`routine/${routineId}/publish/`, { method: 'POST' });
+      routineId = String(result.id);
+    }
+  });
+  redirect(withParam(back(formData), 'adicionado', `${relationship}:${routineId}:${weekday}`));
 }
 
 export async function deleteSlot(formData: FormData) {
