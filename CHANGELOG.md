@@ -149,6 +149,11 @@ an explicit consent, which is recorded (`/api/v2/consent/`).
   video of its own. `manage.py import-free-exercise-db` adds the exercises of
   free-exercise-db (public domain) that the library does not have, without
   their photos, whose license is unclear.
+* Physiotherapy, stretching and mobility in the exercise library: the 123
+  stretching and mobility exercises of free-exercise-db get Portuguese names,
+  and `/pro/exercicios` groups the library into stretching, mobility,
+  myofascial release and activation/stability. Searching "fisioterapia" lists
+  all of them.
 * Exercise library with the team's own demonstration videos: professionals
   record a video per exercise from the phone's camera at `/pro/exercicios`
   (`/api/v2/exercise-team-video/`, up to 100 MB, antivirus checked, private

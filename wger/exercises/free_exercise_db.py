@@ -41,6 +41,7 @@ from wger.core.models import (
     Language,
     License,
 )
+from wger.exercises.free_exercise_db_pt import NAMES as PORTUGUESE_NAMES
 from wger.exercises.models import (
     Equipment,
     Exercise,
@@ -165,6 +166,7 @@ def category(entry: dict) -> ExerciseCategory:
 def import_exercises(entries: list[dict]) -> ImportResult:
     result = ImportResult()
     english = Language.objects.get(short_name='en')
+    portuguese = Language.objects.filter(short_name='pt').first()
     license, _ = License.objects.get_or_create(
         short_name=CC0,
         defaults={
@@ -220,6 +222,17 @@ def import_exercises(entries: list[dict]) -> ImportResult:
                 'license_author': AUTHOR,
             },
         )
+        if portuguese and entry['id'] in PORTUGUESE_NAMES:
+            Translation.objects.update_or_create(
+                exercise=exercise,
+                language=portuguese,
+                defaults={
+                    'name': PORTUGUESE_NAMES[entry['id']],
+                    'description_source': '',
+                    'license': license,
+                    'license_author': AUTHOR,
+                },
+            )
         if created:
             result.created += 1
         else:

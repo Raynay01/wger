@@ -657,6 +657,19 @@ try {
   assert(freeSrc?.startsWith('/media/'), `vídeo gratuito servido pelo site: ${freeSrc}`);
   log('A biblioteca mostra o vídeo gratuito do wger com o crédito do autor');
 
+  // Physiotherapy, stretching and mobility
+  await bruno.goto(`${WEB}/pro/exercicios`);
+  await bruno.getByRole('link', { name: 'Alongamento', exact: true }).click();
+  await bruno.waitForURL(/grupo=alongamento/);
+  await bruno.getByText('Alongamento de posteriores da coxa').waitFor();
+  await bruno.getByRole('link', { name: 'Mobilidade', exact: true }).click();
+  await bruno.getByText('Mobilidade de tornozelo: círculos').waitFor();
+  assert(!(await bruno.getByText('Alongamento de posteriores da coxa').isVisible()), 'grupo de mobilidade sem os alongamentos');
+  await shot(bruno, '04d-biblioteca-mobilidade');
+  await bruno.goto(`${WEB}/pro/exercicios?q=fisioterapia`);
+  await bruno.getByRole('link', { name: /Liberação miofascial com rolo: quadríceps/ }).waitFor();
+  log('A biblioteca separa alongamento, mobilidade, liberação miofascial e estabilidade, e a busca "fisioterapia" acha todos');
+
   // Periodization: two phases, the first with the routine
   await bruno.goto(`${WEB}/pro`);
   await bruno.getByRole('link', { name: /Ana Treino · desde/ }).first().click();

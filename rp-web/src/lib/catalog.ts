@@ -1,5 +1,6 @@
 import 'server-only';
 
+import { normalizeName, rehabGroupsAskedBy, rehabGroupsOf, type RehabGroup } from './rehabGroups';
 import { apiUrl } from './session';
 
 const PORTUGUESE = 7;
@@ -47,9 +48,7 @@ export async function exerciseNames(): Promise<Map<number, string>> {
   return (await load()).names;
 }
 
-function normalize(value: string): string {
-  return value.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
-}
+const normalize = normalizeName;
 
 export async function searchExercises(term: string, limit = 20): Promise<{ id: number; name: string }[]> {
   const needle = normalize(term.trim());
@@ -57,12 +56,26 @@ export async function searchExercises(term: string, limit = 20): Promise<{ id: n
     return [];
   }
   const { names, searchable } = await load();
+  const groups = rehabGroupsAskedBy(needle);
   const out: { id: number; name: string }[] = [];
   for (const [id, text] of searchable) {
-    if (text.includes(needle)) {
+    if (text.includes(needle) || (groups.length && rehabGroupsOf(text).length)) {
       out.push({ id, name: names.get(id) ?? '' });
     }
   }
   out.sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'));
   return out.slice(0, limit);
+}
+
+/** Exercises of the physiotherapy, stretching and mobility groups; one group or all of them */
+export async function rehabExercises(group?: RehabGroup): Promise<{ id: number; name: string; groups: RehabGroup[] }[]> {
+  const { names, searchable } = await load();
+  const out: { id: number; name: string; groups: RehabGroup[] }[] = [];
+  for (const [id, text] of searchable) {
+    const groups = rehabGroupsOf(text);
+    if (groups.length && (!group || groups.includes(group))) {
+      out.push({ id, name: names.get(id) ?? '', groups });
+    }
+  }
+  return out.sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'));
 }

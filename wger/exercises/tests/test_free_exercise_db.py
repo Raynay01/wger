@@ -111,3 +111,23 @@ class FreeExerciseDbTestCase(WgerTestCase):
                     free_exercise_db.download()
             with patch.object(free_exercise_db, 'DATA_SHA256', hashlib.sha256(content).hexdigest()):
                 self.assertEqual(free_exercise_db.download()[0]['id'], 'A')
+
+    def test_portuguese_name_for_stretching(self):
+        """Stretching and mobility exercises get their Portuguese name, the steps stay in English"""
+        portuguese, _ = Language.objects.get_or_create(
+            short_name='pt', defaults={'full_name': 'Português'}
+        )
+        import_exercises(
+            [
+                entry('Hamstring_Stretch', 'Hamstring Stretch', category='stretching'),
+                entry('Hammer_Curl_X', 'Hammer Curl X'),
+            ]
+        )
+
+        stretch = Exercise.objects.get(uuid=exercise_uuid('Hamstring_Stretch'))
+        translation = stretch.translations.get(language=portuguese)
+        self.assertEqual(translation.name, 'Alongamento de posteriores da coxa')
+        self.assertEqual(translation.description, '')
+        self.assertTrue(stretch.translations.get(language=self.english).description)
+        curl = Exercise.objects.get(uuid=exercise_uuid('Hammer_Curl_X'))
+        self.assertFalse(curl.translations.filter(language=portuguese).exists())
