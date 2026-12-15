@@ -143,6 +143,7 @@ NAMES = {
     'Wrist_Circles': 'Mobilidade de punhos: círculos',
     # Powerlifting: the three lifts and their variations
     'Barbell_Bench_Press_-_Medium_Grip': 'Supino reto com barra (pegada média)',
+    'Barbell_Incline_Bench_Press_-_Medium_Grip': 'Supino inclinado com barra (pegada média)',
     'Bench_Press_-_Powerlifting': 'Supino de powerlifting',
     'Bench_Press_-_With_Bands': 'Supino com elásticos',
     'Bench_Press_with_Chains': 'Supino com correntes',
