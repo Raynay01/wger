@@ -219,11 +219,10 @@ class CareRelationshipSerializer(serializers.ModelSerializer):
         user = self._user()
         organization = data['organization']
         discipline = data['discipline']
-        email = data.get('invited_email')
+        # Without an email the invitation goes by its link (WhatsApp, for example)
+        email = data.get('invited_email') or ''
 
-        if not email:
-            raise serializers.ValidationError({'invited_email': _('This field is required.')})
-        if email.lower() == (user.email or '').lower():
+        if email and email.lower() == (user.email or '').lower():
             raise serializers.ValidationError(
                 {'invited_email': _('You cannot follow yourself as a patient.')}
             )
@@ -236,6 +235,8 @@ class CareRelationshipSerializer(serializers.ModelSerializer):
                 {'discipline': _('You need a council registration for this discipline.')}
             )
 
+        if not email:
+            return data
         duplicate = CareRelationship.objects.filter(
             professional=user,
             discipline=discipline,

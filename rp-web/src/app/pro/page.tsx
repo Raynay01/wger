@@ -122,7 +122,7 @@ export default async function ProfessionalHome({ searchParams }: { searchParams:
             {invited.map(r => (
               <li key={r.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
                 <span>
-                  {r.invited_email} · {DISCIPLINE_LABELS[r.discipline]}
+                  {r.invited_email || 'Convite por link'} · {DISCIPLINE_LABELS[r.discipline]}
                 </span>
                 <span className="flex flex-wrap items-center gap-3">
                   <SendInvitation relationship={r} back="/pro" />

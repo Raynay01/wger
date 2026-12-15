@@ -1,6 +1,7 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
+import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { api, ApiError } from '@/lib/api';
 import { userZone } from '@/lib/userZone';
@@ -80,6 +81,34 @@ export async function invitePatient(formData: FormData) {
     id = created.id;
   });
   redirect(`/pro/pacientes/novo?convite=${id}`);
+}
+
+export type InvitationLink = { id?: string; link?: string; error?: string };
+
+/**
+ * Creates an invitation and answers its link, for the professional to send by
+ * WhatsApp; the email is optional, the token of the link is enough to accept
+ */
+export async function createInvitationLink(formData: FormData): Promise<InvitationLink> {
+  try {
+    const created = await api<{ id: string; invitation_token: string }>('care-relationship/', {
+      method: 'POST',
+      body: {
+        organization: text(formData, 'organization'),
+        discipline: text(formData, 'discipline'),
+        invited_email: text(formData, 'invited_email'),
+      },
+    });
+    const h = await headers();
+    const origin = `${h.get('x-forwarded-proto') ?? 'http'}://${h.get('host')}`;
+    revalidatePath('/pro', 'layout');
+    return { id: created.id, link: `${origin}/convite/${created.id}?token=${created.invitation_token}` };
+  } catch (error) {
+    if (error instanceof ApiError) {
+      return { error: error.message };
+    }
+    throw error;
+  }
 }
 
 /** Emails the invitation, only when the professional asks for it */

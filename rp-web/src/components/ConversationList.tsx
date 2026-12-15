@@ -29,7 +29,7 @@ export function ConversationList({
     <ul className="flex flex-col divide-y divide-navy-100 rounded-2xl border border-navy-100 bg-white">
       {shown.map(r => {
         const count = unread[r.id] ?? 0;
-        const name = side === 'patient' ? r.professional_name : (r.patient_name ?? r.invited_email);
+        const name = side === 'patient' ? r.professional_name : (r.patient_name || r.invited_email || 'Convite por link');
         const detail = side === 'patient' ? PROFESSION_LABELS[r.discipline] : DISCIPLINE_LABELS[r.discipline];
         return (
           <li key={r.id}>

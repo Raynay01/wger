@@ -52,7 +52,7 @@ export default async function PatientFilePage({
           <Link href="/pro" className="text-sm text-navy-700 underline">
             ← Pacientes
           </Link>
-          <h1 className="mt-1 text-2xl font-bold">{relationship.patient_name ?? relationship.invited_email}</h1>
+          <h1 className="mt-1 text-2xl font-bold">{relationship.patient_name || relationship.invited_email || 'Convite por link'}</h1>
           <p className="text-sm text-gray-600">
             {DISCIPLINE_LABELS[relationship.discipline]} · {STATUS_LABELS[relationship.status]} · desde {date(relationship.started)}
           </p>

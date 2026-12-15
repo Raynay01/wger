@@ -283,20 +283,22 @@ try {
     const reference = Object.keys(preferences).at(-1);
     assert(preferences[reference].items[0].unit_price === 199, `o preço é o do servidor: ${JSON.stringify(preferences[reference].items)}`);
 
+    // The provider id is unique per run, as Mercado Pago ids are
+    const mpId = String(parseInt(run, 36));
     const api = process.env.KINUTRI_API_URL || 'http://127.0.0.1:8100';
-    const forged = await fetch(`${api}/api/v2/payment-notice/?data.id=777&type=payment`, {
+    const forged = await fetch(`${api}/api/v2/payment-notice/?data.id=${mpId}&type=payment`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'x-signature': 'ts=1,v1=0', 'x-request-id': 'e2e' },
-      body: JSON.stringify({ type: 'payment', data: { id: '777' } }),
+      body: JSON.stringify({ type: 'payment', data: { id: mpId } }),
     });
     assert(forged.status === 401, `aviso sem assinatura recusado: ${forged.status}`);
-    const notice = await fetch(`${api}/api/v2/payment-notice/?data.id=777&type=payment`, {
+    const notice = await fetch(`${api}/api/v2/payment-notice/?data.id=${mpId}&type=payment`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'x-signature': mpSignature('777', 'e2e-1'), 'x-request-id': 'e2e-1' },
-      body: JSON.stringify({ type: 'payment', data: { id: '777' } }),
+      headers: { 'Content-Type': 'application/json', 'x-signature': mpSignature(mpId, 'e2e-1'), 'x-request-id': 'e2e-1' },
+      body: JSON.stringify({ type: 'payment', data: { id: mpId } }),
     });
     assert(notice.status === 200, `aviso assinado aceito: ${notice.status}`);
-    await page.goto(`${WEB}/pagamento?id=${reference}&payment_id=777&status=approved`);
+    await page.goto(`${WEB}/pagamento?id=${reference}&payment_id=${mpId}&status=approved`);
     await page.getByText('Pagamento aprovado!').waitFor();
     await shot(page, '00-pagamento');
     await phone.close();
@@ -419,12 +421,12 @@ try {
     await bruno.goto(`${WEB}/pro/pacientes/novo`);
     await bruno.getByLabel(/E-mail do paciente/).fill(`${users.ana}@example.com`);
     await bruno.locator('select[name=discipline]').selectOption(discipline);
-    await bruno.getByRole('button', { name: 'Enviar convite' }).click();
+    await bruno.getByRole('button', { name: 'Convidar por e-mail' }).click();
     await bruno.getByText('Convite criado').waitFor();
   }
   await carla.goto(`${WEB}/pro/pacientes/novo`);
   await carla.getByLabel(/E-mail do paciente/).fill(`${users.ana}@example.com`);
-  await carla.getByRole('button', { name: 'Enviar convite' }).click();
+  await carla.getByRole('button', { name: 'Convidar por e-mail' }).click();
   await carla.getByText('Convite criado').waitFor();
   const inviteLink = await carla.getByLabel('Link do convite').inputValue();
   assert(inviteLink.includes('/convite/') && inviteLink.includes('token='), 'link de convite com token');
@@ -443,7 +445,7 @@ try {
   await bruno.goto(`${WEB}/pro/pacientes/novo`);
   await bruno.getByLabel(/E-mail do paciente/).fill(`outro.email.${run}@example.com`);
   await bruno.locator('select[name=discipline]').selectOption('nutrition');
-  await bruno.getByRole('button', { name: 'Enviar convite' }).click();
+  await bruno.getByRole('button', { name: 'Convidar por e-mail' }).click();
   const daniLink = await bruno.getByLabel('Link do convite').inputValue();
   const visitor = await (await browser.newContext({ locale: 'pt-BR', timezoneId: 'America/Sao_Paulo' })).newPage();
   await visitor.goto(daniLink.replace(/^https?:\/\/[^/]+/, WEB));
@@ -456,6 +458,30 @@ try {
   await visitor.waitForURL(/compartilhamento/);
   await visitor.getByText(/Profissional de Educação Física|Nutricionista/).first().waitFor();
   log('Dani entrou pelo link do convite com outro e-mail, voltou ao convite e aceitou');
+
+  // Invitation by WhatsApp in one step, without an email
+  let whatsappUrl = '';
+  await bruno.route(/^https:\/\/wa\.me\//, route => {
+    whatsappUrl = route.request().url();
+    return route.fulfill({ status: 200, contentType: 'text/html', body: '<p>WhatsApp</p>' });
+  });
+  await bruno.goto(`${WEB}/pro/pacientes/novo`);
+  await bruno.getByLabel(/WhatsApp do paciente/).fill('(14) 99999-0000');
+  await bruno.locator('select[name=discipline]').selectOption('training');
+  await bruno.getByRole('button', { name: 'Mandar pelo WhatsApp' }).click();
+  await bruno.waitForURL(/wa\.me/);
+  const waText = new URL(whatsappUrl).searchParams.get('text') ?? '';
+  assert(whatsappUrl.startsWith('https://wa.me/5514999990000?'), 'WhatsApp com o número do paciente');
+  const waLink = waText.match(/https?:\/\/\S+\/convite\/\S+token=\S+/)?.[0] ?? '';
+  assert(waLink, 'mensagem do WhatsApp com o link do convite');
+  await bruno.unroute(/^https:\/\/wa\.me\//);
+  const waVisitor = await (await browser.newContext({ locale: 'pt-BR', timezoneId: 'America/Sao_Paulo' })).newPage();
+  await waVisitor.goto(waLink.replace(/^https?:\/\/[^/]+/, WEB));
+  await waVisitor.getByRole('link', { name: 'Entrar para aceitar' }).waitFor();
+  await waVisitor.context().close();
+  await bruno.goto(`${WEB}/pro`);
+  await bruno.getByText(/Convite por link/).first().waitFor();
+  log('Bruno mandou um convite pelo WhatsApp sem e-mail; o link da mensagem abre o convite');
 
   // The patient accepts
   const ana = await session('ana');

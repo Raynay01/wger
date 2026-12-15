@@ -97,6 +97,31 @@ class InvitationTestCase(CareScenarioMixin, BaseTestCase, APITestCase):
             ).exists()
         )
 
+    def test_invite_by_link_only(self):
+        """Without an email the invitation is accepted only with the token of its link"""
+        response = self.invite(email='')
+        self.assertEqual(response.status_code, status.HTTP_201_CREATED)
+        pk, token = response.data['id'], response.data['invitation_token']
+        # A second link invitation in the same discipline is allowed (another patient)
+        self.assertEqual(self.invite(email='').status_code, status.HTTP_201_CREATED)
+
+        self.client.force_authenticate(self.patient)
+        self.assertEqual(self.client.get(self.url).data['results'], [])
+        url = reverse('care-relationship-accept', kwargs={'pk': pk})
+        self.assertEqual(
+            self.client.post(url, {'accept_terms': True}).status_code,
+            status.HTTP_404_NOT_FOUND,
+        )
+        response = self.client.post(url, {'accept_terms': True, 'token': token})
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(CareRelationship.objects.get(pk=pk).patient, self.patient)
+
+        # There is no email to send it to
+        self.client.force_authenticate(self.nutritionist)
+        other = self.invite(email='').data['id']
+        send = self.client.post(reverse('care-relationship-send-email', kwargs={'pk': other}))
+        self.assertEqual(send.status_code, status.HTTP_400_BAD_REQUEST)
+
     def test_other_user_cannot_accept(self):
         """An invitation for another email address cannot be accepted"""
         pk = self.invite().data['id']

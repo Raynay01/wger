@@ -138,6 +138,10 @@ an explicit consent, which is recorded (`/api/v2/consent/`).
   benefits, conditions and on/off are edited in the admin (`PlanOption`) or
   with `manage.py intake-team option`. `/comecar` starts with the chosen card
   and its details before the anamnesis of its services.
+* Invitations by WhatsApp: `invited_email` of `/api/v2/care-relationship/` is
+  optional, an invitation without it is accepted only with the token of its
+  link. On the site, "Mandar pelo WhatsApp" creates the invitation and opens
+  WhatsApp with the link in one step.
 * Payment of the plans through Mercado Pago Checkout Pro (Pix and card), off
   until `MERCADOPAGO_ACCESS_TOKEN` and `MERCADOPAGO_WEBHOOK_SECRET` are set.
   `POST /api/v2/payment/` starts a checkout at the server's price of the

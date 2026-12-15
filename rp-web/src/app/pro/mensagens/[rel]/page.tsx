@@ -20,7 +20,7 @@ export default async function ProfessionalConversationPage({ params }: { params:
   if (relationship.my_role !== 'professional' || relationship.status === 'invited') {
     notFound();
   }
-  const name = relationship.patient_name ?? relationship.invited_email;
+  const name = relationship.patient_name || relationship.invited_email || 'Convite por link';
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-4">
       <div>
