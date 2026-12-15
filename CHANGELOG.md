@@ -258,6 +258,19 @@ an explicit consent, which is recorded (`/api/v2/consent/`).
   the physiotherapist (`/api/v2/pain-record/`, `pain-record/alerts/`), exercise
   records and functional assessments (`/api/v2/functional-assessment/`).
 
+### Professional subscription
+Professionals (active members of an organization) use the professional area
+free for `CARE_PROFESSIONAL_TRIAL_DAYS`, then pay a month at a time
+(`CARE_PROFESSIONAL_PRICE`, Pix or card at Mercado Pago). `GET
+/api/v2/care/subscription/` returns the state (`trial`, `active`, `exempt`,
+`expired` or `not_required`), the dates and the price; `POST` starts the
+checkout of one month. When the trial or the paid month ended, the API answers
+the professional `402` with `code: subscription_required`, except the
+subscription, payments, profile, membership and LGPD endpoints; patients and
+their data are not affected. A payment during the trial adds the month after
+it. The `pro-access` command exempts accounts (owners, partners), ends an
+exemption, adds days and lists the accounts.
+
 ### Others
 * `extras/docker/almova/`: staging and production stack of ALMOVA with every
   image pinned by version and digest (PostgreSQL 18.7, Redis 8.10.3, PowerSync
@@ -391,6 +404,12 @@ an explicit consent, which is recorded (`/api/v2/consent/`).
   professional accounts log in again this many days after the login, counted
   from the login itself; refreshing the token does not extend it. Patients
   keep the long login (`REFRESH_TOKEN_LIFETIME`).
+* `CARE_PROFESSIONAL_SUBSCRIPTION` (default `True` in production),
+  `CARE_PROFESSIONAL_PRICE` (default `20.00`, in BRL) and
+  `CARE_PROFESSIONAL_TRIAL_DAYS` (default `14`): the monthly subscription of
+  the professionals after a free trial. **Existing professionals** start their
+  trial at their next request; exempt the owners with
+  `python3 manage.py pro-access exempt <email>`.
 * `APP_AUTH_SCHEME` (default `wger`, `almova` in production): URL scheme of
   the mobile app that the login through the browser (`/user/app-auth/`) hands
   the token to. **Changed default** in production: the ALMOVA app uses its own

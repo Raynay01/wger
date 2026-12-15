@@ -65,3 +65,4 @@ from .relationship import (
     CareRelationship,
     RelationshipStatus,
 )
+from .subscription import ProfessionalAccess

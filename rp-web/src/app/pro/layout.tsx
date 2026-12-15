@@ -1,13 +1,19 @@
 import Link from 'next/link';
+import { redirect } from 'next/navigation';
 import { AppShell } from '@/components/AppShell';
 import { Notice } from '@/components/ui';
 import type { MfaStatus } from '@/lib/account';
 import { api } from '@/lib/api';
+import { daysLeft, subscriptionStatus } from '@/lib/subscription';
 
 export default async function ProfessionalLayout({ children }: { children: React.ReactNode }) {
   // Without two-step verification the API only answers the setup (organization,
   // registration); the other pages send the professional to the security page
-  const { required } = await api<MfaStatus>('care/mfa/');
+  const [{ required }, subscription] = await Promise.all([api<MfaStatus>('care/mfa/'), subscriptionStatus()]);
+  if (subscription.state === 'expired') {
+    redirect('/conta/assinatura');
+  }
+  const trialDays = subscription.state === 'trial' ? daysLeft(subscription.trial_ends) : null;
   const [unread, videos] = required
     ? [{} as Record<string, number>, { count: 0 }]
     : await Promise.all([
@@ -38,6 +44,16 @@ export default async function ProfessionalLayout({ children }: { children: React
             Para acessar os dados dos pacientes, ative a verificação em duas etapas.{' '}
             <Link href="/conta/seguranca" className="font-semibold underline">
               Ativar agora
+            </Link>
+          </Notice>
+        </div>
+      )}
+      {trialDays !== null && trialDays <= 7 && (
+        <div className="mb-6">
+          <Notice>
+            Teste grátis: {trialDays === 1 ? 'falta 1 dia' : `faltam ${trialDays} dias`}.{' '}
+            <Link href="/conta/assinatura" className="font-semibold underline">
+              Ver assinatura
             </Link>
           </Notice>
         </div>

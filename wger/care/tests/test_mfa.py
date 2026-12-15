@@ -62,7 +62,12 @@ class ProfessionalMfaTestCase(CareScenarioMixin, BaseTestCase, APITestCase):
 
     def test_setup_stays_open(self):
         """Status, QR code, organization and council registration"""
-        for name in ('care-mfa', 'organization-list', 'professional-registration-list'):
+        for name in (
+            'care-mfa',
+            'organization-list',
+            'professional-registration-list',
+            'professional-subscription',
+        ):
             self.assertEqual(self.get(self.trainer, name).status_code, status.HTTP_200_OK, name)
         response = self.client.post(
             reverse('care-mfa-qr'),

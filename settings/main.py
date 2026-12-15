@@ -293,6 +293,10 @@ MFA_TOTP_ISSUER = env.str('MFA_TOTP_ISSUER', WEB_APP_NAME)
 CARE_PROFESSIONAL_MFA = env.bool('CARE_PROFESSIONAL_MFA', True)
 # Days a professional stays logged in, counted from the login; 0 is off
 CARE_PROFESSIONAL_LOGIN_DAYS = env.int('CARE_PROFESSIONAL_LOGIN_DAYS', 30)
+# Monthly subscription of the professionals after a free trial
+CARE_PROFESSIONAL_SUBSCRIPTION = env.bool('CARE_PROFESSIONAL_SUBSCRIPTION', True)
+CARE_PROFESSIONAL_PRICE = env.str('CARE_PROFESSIONAL_PRICE', '20.00')
+CARE_PROFESSIONAL_TRIAL_DAYS = env.int('CARE_PROFESSIONAL_TRIAL_DAYS', 14)
 # URL scheme of the mobile app for the browser login (the ALMOVA app: almova)
 APP_AUTH_SCHEME = env.str('APP_AUTH_SCHEME', 'almova')
 

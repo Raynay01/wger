@@ -1069,6 +1069,48 @@ try {
   assert(!(await bruno.getByRole('link', { name: /Dani Nutrição · desde/ }).isVisible()), 'Dani saiu da lista do nutricionista');
   log('Dani pediu a exclusão: o acompanhamento terminou na hora e o pedido ficou em análise');
 
+  // Professional subscription: after the free trial, only a paid month opens the professional area
+  {
+    await carla.goto(`${WEB}/conta/assinatura`);
+    await carla.getByText('Teste grátis: faltam 14 dias', { exact: false }).waitFor();
+    manageShell(
+      [
+        'from datetime import timedelta',
+        'from django.utils import timezone',
+        'from wger.care.models import ProfessionalAccess',
+        `ProfessionalAccess.objects.filter(user__username='${users.carla}').update(trial_ends=timezone.now() - timedelta(minutes=1))`,
+      ].join('\n'),
+    );
+    await carla.goto(`${WEB}/pro`);
+    await carla.waitForURL(/\/conta\/assinatura/);
+    await carla.getByText('Seu período terminou', { exact: false }).waitFor();
+    await ana.goto(`${WEB}/app`);
+    assert(!ana.url().includes('/conta/assinatura'), 'a paciente não paga nada');
+    await carla.route(/^https:\/\/(www|sandbox)\.mercadopago\.com\.br\//, route =>
+      route.fulfill({ contentType: 'text/html', body: '<h1>Mercado Pago (teste)</h1>' }),
+    );
+    await carla.getByRole('button', { name: 'Assinar com Pix ou cartão' }).click();
+    await carla.getByText('Mercado Pago (teste)').waitFor();
+    const reference = Object.keys(preferences).at(-1);
+    assert(preferences[reference].items[0].unit_price === 20, `mensalidade de R$ 20: ${JSON.stringify(preferences[reference].items)}`);
+    const mpId = String(parseInt(run, 36) + 1);
+    const api = process.env.KINUTRI_API_URL || 'http://127.0.0.1:8100';
+    const notice = await fetch(`${api}/api/v2/payment-notice/?data.id=${mpId}&type=payment`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-signature': mpSignature(mpId, 'e2e-2'), 'x-request-id': 'e2e-2' },
+      body: JSON.stringify({ type: 'payment', data: { id: mpId } }),
+    });
+    assert(notice.status === 200, `aviso assinado aceito: ${notice.status}`);
+    await carla.goto(`${WEB}/conta/assinatura?id=${reference}&payment_id=${mpId}&status=approved`);
+    await carla.getByText('Pagamento aprovado. Obrigado!').waitFor();
+    await carla.getByText('Assinatura ativa até', { exact: false }).waitFor();
+    await shot(carla, '00-assinatura');
+    await carla.goto(`${WEB}/pro`);
+    await carla.getByRole('link', { name: 'Pacientes' }).first().waitFor();
+    assert(!carla.url().includes('/conta/assinatura'), 'a área profissional abriu depois do pagamento');
+    log('Assinatura: com o teste grátis vencido, a Carla foi levada à assinatura; pagou R$ 20 no Mercado Pago e a área profissional voltou; a paciente não foi afetada');
+  }
+
   const anonymous = await (await browser.newContext()).newPage();
   watch(anonymous, 'visitante');
   const protectedPage = await anonymous.goto(`${WEB}/pro`);

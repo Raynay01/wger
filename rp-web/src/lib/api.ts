@@ -78,6 +78,10 @@ export async function api<T = any>(path: string, options: Options = {}): Promise
   if (response.status === 403 && data?.code === 'mfa_required') {
     redirect('/conta/seguranca');
   }
+  // A professional whose trial or paid month ended: renew first
+  if (response.status === 402 && data?.code === 'subscription_required') {
+    redirect('/conta/assinatura');
+  }
   if (!response.ok) {
     throw new ApiError(response.status, data);
   }

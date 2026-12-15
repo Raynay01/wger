@@ -166,6 +166,10 @@ MIDDLEWARE = [
     # Professional accounts need two-step verification (CARE_PROFESSIONAL_MFA)
     'wger.care.middleware.ProfessionalMFAMiddleware',
 
+    # Professionals need the monthly subscription after the trial
+    # (CARE_PROFESSIONAL_SUBSCRIPTION)
+    'wger.care.middleware.ProfessionalSubscriptionMiddleware',
+
     # Javascript Header. Sends helper headers for AJAX
     'wger.utils.middleware.JavascriptAJAXRedirectionMiddleware',
 
@@ -320,6 +324,13 @@ CARE_PROFESSIONAL_MFA = False
 # Days a professional stays logged in before entering the password again,
 # counted from the login (refreshing the token does not extend it). 0 is off.
 CARE_PROFESSIONAL_LOGIN_DAYS = 0
+
+# Professionals (caring members of an organization) pay a monthly subscription
+# after a free trial; without it the API answers them 402. Off here, on in
+# production. The price is in BRL, paid at Mercado Pago (Pix or card).
+CARE_PROFESSIONAL_SUBSCRIPTION = False
+CARE_PROFESSIONAL_PRICE = '20.00'
+CARE_PROFESSIONAL_TRIAL_DAYS = 14
 
 # URL scheme of the mobile app the browser login hands the token back to
 # (/user/app-auth/). Each app needs its own: another app with the same scheme

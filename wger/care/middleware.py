@@ -30,6 +30,7 @@ from rest_framework.settings import api_settings
 from wger.care import (
     login_age,
     mfa,
+    subscription,
 )
 
 
@@ -42,7 +43,40 @@ OPEN_ROUTES = {
     'organization-detail',
     'professional-registration-list',
     'professional-registration-detail',
+    'professional-subscription',
 }
+
+
+# What a professional whose subscription ended can still use: pay, see the
+# account, leave the organization and use the LGPD rights
+SUBSCRIPTION_OPEN_ROUTES = OPEN_ROUTES | {
+    'payment-list',
+    'payment-detail',
+    'payment-check',
+    'payment-notice',
+    'membership-list',
+    'membership-detail',
+    'userprofile',
+    'care-my-data',
+    'data-request-list',
+    'data-request-detail',
+    'app_version',
+    'min_app_version',
+    'min_server_version',
+}
+
+
+def _api_user(request):
+    """The user of an API request, whatever the authentication; None when invalid"""
+    drf_request = Request(
+        request,
+        authenticators=[cls() for cls in api_settings.DEFAULT_AUTHENTICATION_CLASSES],
+    )
+    try:
+        return drf_request.user
+    except APIException:
+        # The view answers invalid credentials itself
+        return None
 
 
 class ProfessionalMFAMiddleware:
@@ -68,16 +102,8 @@ class ProfessionalMFAMiddleware:
                 return None
         except Resolver404:
             return None
-        drf_request = Request(
-            request,
-            authenticators=[cls() for cls in api_settings.DEFAULT_AUTHENTICATION_CLASSES],
-        )
-        try:
-            user = drf_request.user
-        except APIException:
-            # The view answers invalid credentials itself
-            return None
-        if not mfa.mfa_required(user):
+        user = _api_user(request)
+        if user is None or not mfa.mfa_required(user):
             return None
         return JsonResponse(
             {
@@ -85,6 +111,40 @@ class ProfessionalMFAMiddleware:
                 'code': 'mfa_required',
             },
             status=403,
+        )
+
+
+class ProfessionalSubscriptionMiddleware:
+    """
+    Answers 402 to the API requests of professionals whose free trial or paid
+    month ended (CARE_PROFESSIONAL_SUBSCRIPTION); their data stays
+    """
+
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    def __call__(self, request):
+        if settings.CARE_PROFESSIONAL_SUBSCRIPTION and request.path_info.startswith('/api/'):
+            blocked = self._blocked(request)
+            if blocked:
+                return blocked
+        return self.get_response(request)
+
+    def _blocked(self, request):
+        try:
+            if resolve(request.path_info).url_name in SUBSCRIPTION_OPEN_ROUTES:
+                return None
+        except Resolver404:
+            return None
+        user = _api_user(request)
+        if user is None or not subscription.blocked(user):
+            return None
+        return JsonResponse(
+            {
+                'detail': _('Your professional subscription ended. Renew it to continue.'),
+                'code': 'subscription_required',
+            },
+            status=402,
         )
 
 

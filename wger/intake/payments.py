@@ -39,6 +39,7 @@ from django.utils import timezone
 import requests
 
 # wger
+from wger.care import subscription
 from wger.intake import (
     questionnaire,
     team,
@@ -55,6 +56,8 @@ from wger.intake.models import (
 logger = logging.getLogger(__name__)
 
 TIMEOUT = 15
+# The services of a payment for the professional area
+PROFESSIONAL = 'professional'
 # A notice older than this is refused (replayed signature)
 SIGNATURE_MAX_AGE = 15 * 60
 
@@ -109,17 +112,31 @@ def start(user: User, services: list[str]) -> tuple[Payment, str]:
     amount = Decimal(offer['total_with_discount'])
     title = f'{settings.WEB_APP_NAME}: ' + ' + '.join(p['name'] for p in offer['plans'])
     payment = Payment.objects.create(user=user, services=chosen, title=title[:120], amount=amount)
+    return payment, _checkout(payment, team.link(f'/pagamento?id={payment.pk}'))
 
-    back = team.link(f'/pagamento?id={payment.pk}')
+
+def start_subscription(user: User) -> tuple[Payment, str]:
+    """A month of the professional area: the payment and its checkout address"""
+    payment = Payment.objects.create(
+        user=user,
+        services=[PROFESSIONAL],
+        title=f'{settings.WEB_APP_NAME} Profissional'[:120],
+        amount=Decimal(settings.CARE_PROFESSIONAL_PRICE),
+    )
+    return payment, _checkout(payment, team.link(f'/conta/assinatura?id={payment.pk}'))
+
+
+def _checkout(payment: Payment, back: str) -> str:
+    """Creates the checkout of a payment at Mercado Pago; the page's address"""
     body = {
         'items': [
             {
-                'id': ','.join(chosen),
+                'id': ','.join(payment.services),
                 'title': payment.title,
                 'description': 'Mensalidade',
                 'quantity': 1,
                 'currency_id': 'BRL',
-                'unit_price': float(amount),
+                'unit_price': float(payment.amount),
             }
         ],
         'external_reference': str(payment.pk),
@@ -128,8 +145,8 @@ def start(user: User, services: list[str]) -> tuple[Payment, str]:
         'auto_return': 'approved',
         'statement_descriptor': settings.WEB_APP_NAME[:22],
     }
-    if user.email:
-        body['payer'] = {'email': user.email}
+    if payment.user.email:
+        body['payer'] = {'email': payment.user.email}
     try:
         response = requests.post(
             f'{settings.MERCADOPAGO_API_URL}/checkout/preferences',
@@ -150,8 +167,8 @@ def start(user: User, services: list[str]) -> tuple[Payment, str]:
     payment.save(update_fields=['preference_id', 'updated'])
     # Test credentials pay on the sandbox page
     if settings.MERCADOPAGO_ACCESS_TOKEN.startswith('TEST-') and data.get('sandbox_init_point'):
-        return payment, data['sandbox_init_point']
-    return payment, data['init_point']
+        return data['sandbox_init_point']
+    return data['init_point']
 
 
 def valid_signature(signature: str, request_id: str, data_id: str) -> bool:
@@ -222,7 +239,9 @@ def update(provider_id: str) -> Payment | None:
         if newly_paid:
             payment.paid_at = timezone.now()
         payment.save()
-    if newly_paid:
+        if newly_paid and payment.services == [PROFESSIONAL]:
+            subscription.extend(payment.user)
+    if newly_paid and payment.services != [PROFESSIONAL]:
         notify_team(payment)
     return payment
 

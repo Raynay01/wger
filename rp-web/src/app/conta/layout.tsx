@@ -1,7 +1,10 @@
 import Link from 'next/link';
 import { Logo } from '@/components/ui';
+import { subscriptionStatus } from '@/lib/subscription';
 
-export default function AccountLayout({ children }: { children: React.ReactNode }) {
+export default async function AccountLayout({ children }: { children: React.ReactNode }) {
+  // The subscription is only shown to professionals
+  const { state } = await subscriptionStatus();
   return (
     <div className="min-h-dvh">
       <header className="bg-navy-900 text-white shadow">
@@ -25,6 +28,11 @@ export default function AccountLayout({ children }: { children: React.ReactNode 
           <Link href="/conta/avisos" className="rounded-lg border border-navy-100 px-3 py-1.5 font-medium text-navy-700 hover:bg-navy-100">
             Avisos
           </Link>
+          {state !== 'not_required' && (
+            <Link href="/conta/assinatura" className="rounded-lg border border-navy-100 px-3 py-1.5 font-medium text-navy-700 hover:bg-navy-100">
+              Assinatura
+            </Link>
+          )}
         </nav>
         {children}
       </main>

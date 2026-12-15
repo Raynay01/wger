@@ -41,6 +41,7 @@ from rest_framework_simplejwt.views import (
 # wger
 from wger.care.api import (
     exercise_videos as care_exercise_videos,
+    subscription as care_subscription,
     team_exercises as care_team_exercises,
     views as care_api_views,
 )
@@ -458,6 +459,11 @@ urlpatterns += [
     path('api/v2/care/calendar/', care_api_views.CalendarView.as_view(), name='care-calendar'),
     path('api/v2/care/activity/', care_api_views.ActivityView.as_view(), name='care-activity'),
     path('api/v2/care/mfa/', care_api_views.MfaView.as_view(), name='care-mfa'),
+    path(
+        'api/v2/care/subscription/',
+        care_subscription.ProfessionalSubscriptionView.as_view(),
+        name='professional-subscription',
+    ),
     path(
         'api/v2/care/push-devices/',
         care_api_views.PushDeviceView.as_view(),

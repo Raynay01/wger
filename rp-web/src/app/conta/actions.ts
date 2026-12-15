@@ -2,7 +2,7 @@
 
 import { redirect } from 'next/navigation';
 import { accountApi } from '@/lib/account';
-import { api } from '@/lib/api';
+import { api, ApiError } from '@/lib/api';
 
 function back(params: Record<string, string>): never {
   redirect(`/conta/seguranca?${new URLSearchParams(params)}`);
@@ -40,4 +40,19 @@ export async function saveNotices(formData: FormData) {
   }
   await api('care/notices/', { method: 'PATCH', body });
   redirect('/conta/avisos?salvo=1');
+}
+
+/** Starts the checkout of one month of the professional area at Mercado Pago */
+export async function startSubscription() {
+  let url: string;
+  try {
+    ({ checkout_url: url } = await api<{ checkout_url: string }>('care/subscription/', { method: 'POST' }));
+  } catch (error) {
+    if (!(error instanceof ApiError)) {
+      throw error;
+    }
+    const reason = error.status === 503 ? 'O pagamento online ainda não está ligado.' : 'Não foi possível abrir o pagamento agora. Tente de novo.';
+    redirect(`/conta/assinatura?${new URLSearchParams({ erro: reason })}`);
+  }
+  redirect(url);
 }
