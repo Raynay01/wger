@@ -21,6 +21,7 @@ from wger.intake.models import (
     ComboDiscount,
     Intake,
     IntakeRecipient,
+    PlanOption,
     ServicePlan,
 )
 
@@ -31,6 +32,14 @@ class ServicePlanAdmin(admin.ModelAdmin):
 
     list_display = ['name', 'service', 'monthly_price', 'active', 'order']
     list_editable = ['monthly_price', 'active', 'order']
+
+
+@admin.register(PlanOption)
+class PlanOptionAdmin(admin.ModelAdmin):
+    """The cards of the plan choice on the site and in the app"""
+
+    list_display = ['title', 'key', 'services', 'highlight', 'active', 'order']
+    list_editable = ['highlight', 'active', 'order']
 
 
 @admin.register(ComboDiscount)

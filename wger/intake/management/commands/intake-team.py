@@ -32,6 +32,7 @@ from django.core.validators import validate_email
 from wger.intake.models import (
     ComboDiscount,
     IntakeRecipient,
+    PlanOption,
     ServicePlan,
 )
 
@@ -56,6 +57,14 @@ class Command(BaseCommand):
         price = actions.add_parser('price', help='Sets the monthly price of a plan')
         price.add_argument('service', choices=['nutrition', 'physio', 'training'])
         price.add_argument('value', help='e.g. 180 or 179.90')
+        option = actions.add_parser('option', help='Changes a card of the plan choice')
+        option.add_argument('key', help='e.g. nutrition, training, nutrition-training, physio')
+        switch = option.add_mutually_exclusive_group()
+        switch.add_argument('--on', dest='active', action='store_true', default=None)
+        switch.add_argument('--off', dest='active', action='store_false')
+        for field in ('title', 'tagline', 'description', 'conditions'):
+            option.add_argument(f'--{field}')
+        option.add_argument('--benefits', help='Separated by ;')
 
     def handle(self, action=None, **options):
         if action == 'add':
@@ -68,6 +77,8 @@ class Command(BaseCommand):
                 raise CommandError(f'No recipient with {options["email"]}')
         elif action == 'price':
             self._price(options['service'], options['value'])
+        elif action == 'option':
+            self._option(options)
         self._list()
 
     def _add(self, email: str, name: str, whatsapp: str):
@@ -102,6 +113,22 @@ class Command(BaseCommand):
         ):
             raise CommandError(f'No plan for {service}')
 
+    def _option(self, options: dict):
+        option = PlanOption.objects.filter(key=options['key']).first()
+        if option is None:
+            keys = ', '.join(PlanOption.objects.values_list('key', flat=True))
+            raise CommandError(f'No card {options["key"]} (cards: {keys})')
+        if options['active'] is not None:
+            option.active = options['active']
+        for field in ('title', 'tagline', 'description', 'conditions'):
+            if options[field] is not None:
+                setattr(option, field, options[field].strip())
+        if options['benefits'] is not None:
+            option.benefits = '\n'.join(
+                b.strip() for b in options['benefits'].split(';') if b.strip()
+            )
+        option.save()
+
     def _list(self):
         self.stdout.write('Recipients:')
         for recipient in IntakeRecipient.objects.all():
@@ -114,3 +141,7 @@ class Command(BaseCommand):
             self.stdout.write(f'  {plan.service}: {plan.name}, R$ {plan.monthly_price}')
         for discount in ComboDiscount.objects.order_by('services'):
             self.stdout.write(f'  {discount.services} services: {discount.percent}% off')
+        self.stdout.write('Cards:')
+        for option in PlanOption.objects.all():
+            state = '' if option.active else ' (off)'
+            self.stdout.write(f'  {option.key}: {option.title} [{option.services}]{state}')

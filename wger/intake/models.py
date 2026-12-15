@@ -30,6 +30,7 @@ from wger.intake.questionnaire import (
     NUTRITION,
     PHYSIO,
     TRAINING,
+    clean_services,
 )
 from wger.utils.uuid import uuid7
 
@@ -75,6 +76,47 @@ class ComboDiscount(models.Model):
 
     def __str__(self):
         return f'{self.services} serviços: {self.percent}%'
+
+    def get_owner_object(self):
+        return None
+
+
+class PlanOption(models.Model):
+    """
+    A card of the plan choice on the site and in the app (nutrition, training,
+    both together, physiotherapy). The texts and the switch are edited by the
+    team; the price comes from the plans of its services and the combo discount.
+    """
+
+    class Meta:
+        ordering = ['order', 'key']
+
+    key = models.SlugField(max_length=30, unique=True)
+    services = models.CharField(
+        max_length=60,
+        help_text='Services of the card, comma separated (nutrition, training, physio)',
+    )
+    title = models.CharField(max_length=60)
+    tagline = models.CharField(max_length=160, blank=True)
+    description = models.TextField(blank=True, help_text='Short presentation of the service')
+    benefits = models.TextField(blank=True, help_text='One benefit per line')
+    conditions = models.CharField(
+        max_length=200,
+        blank=True,
+        help_text='Period and conditions shown with the price',
+    )
+    highlight = models.BooleanField(default=False)
+    active = models.BooleanField(default=True)
+    order = models.PositiveSmallIntegerField(default=0)
+
+    def __str__(self):
+        return self.title
+
+    def service_list(self) -> list[str]:
+        return clean_services(self.services.split(','))
+
+    def benefit_list(self) -> list[str]:
+        return [line.strip() for line in self.benefits.splitlines() if line.strip()]
 
     def get_owner_object(self):
         return None

@@ -130,6 +130,14 @@ an explicit consent, which is recorded (`/api/v2/consent/`).
   WhatsApp links to the team, and `/pro/triagem` lists the intakes received.
   `manage.py intake-team` lists and changes the recipients and the plan
   prices from the server's shell.
+* Landing page and plan cards: the home page of the web app presents the
+  service with a download button on the first screen (the published Android
+  app or the install of the web app, no store links) and the plan cards. The
+  cards (nutrition, training, nutrition + training, physiotherapy) come from
+  the public `/api/v2/intake-options/` with their prices; title, texts,
+  benefits, conditions and on/off are edited in the admin (`PlanOption`) or
+  with `manage.py intake-team option`. `/comecar` starts with the chosen card
+  and its details before the anamnesis of its services.
 * The ALMOVA mobile app logs in with the account of the web app, also for
   accounts created with Google that have no password: the app opens
   `/user/app-auth/` of the web app, which after the login there asks the user to

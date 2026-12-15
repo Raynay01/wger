@@ -196,9 +196,21 @@ try {
     const page = await phone.newPage();
     watch(page, 'comecar');
     await page.goto(`${WEB}/`);
-    await page.getByRole('link', { name: 'Começar', exact: true }).click();
-    await page.getByRole('button', { name: /Fisioterapia/ }).click();
-    await page.getByRole('button', { name: /Começar a anamnese/ }).click();
+    // The download button is on the first screen, without scrolling
+    const download = page.locator('a, button').filter({ hasText: /Baixar o app|Instalar o app/ }).first();
+    const box = await download.boundingBox();
+    const height = page.viewportSize().height;
+    assert(box && box.y + box.height <= height, `"Baixar o app" na primeira tela: ${JSON.stringify(box)}`);
+    assert((await page.locator('a[href*="play.google.com"], a[href*="apps.apple.com"]').count()) === 0, 'sem links de loja');
+    await page.locator('a[href="/comecar?plano=physio"]').click();
+    await page.waitForURL(/\/comecar\?plano=physio/);
+    const physio = page.getByRole('radio', { name: /Fisioterapia e Reabilitação/ });
+    assert((await physio.getAttribute('aria-checked')) === 'true', 'o plano escolhido na página inicial vem marcado');
+    await page.getByText('Registro de dor de 0 a 10').first().waitFor();
+    await page.getByRole('radio', { name: /Nutrição \+ Treinamento/ }).click();
+    await page.getByRole('button', { name: 'Continuar com Nutrição + Treinamento' }).waitFor();
+    await physio.click();
+    await page.getByRole('button', { name: 'Continuar com Fisioterapia e Reabilitação' }).click();
     await page.waitForURL(/\/entrar\?next=/);
     if (!(await page.locator('input[name=username]').isVisible())) {
       await page.getByText('Acesso de desenvolvimento').click();
@@ -223,7 +235,7 @@ try {
     await plans.getByText('R$ 180,00').waitFor();
     await plans.context().close();
     await phone.close();
-    log('Começar: escolhe a fisioterapia, entra e volta para a anamnese, que bloqueia sem as obrigatórias e salva sozinha; planos sem login');
+    log('Página inicial com "Baixar o app" na primeira tela; Começar: escolhe o plano de fisioterapia, entra e volta para a anamnese, que bloqueia sem as obrigatórias e salva sozinha; planos sem login');
   }
 
   // The site installs as an app and shows its own page without a connection

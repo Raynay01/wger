@@ -78,6 +78,22 @@ sudo docker compose exec web python3 manage.py intake-team price physio 180
 
 Para tirar alguém da equipe: `intake-team remove email@gmail.com`.
 
+Os 4 planos da página inicial (`nutrition`, `training`, `nutrition-training`,
+`physio`) têm título, textos, benefícios e condições editáveis, e podem ser
+desligados sem mexer no código:
+
+```bash
+sudo docker compose exec web python3 manage.py intake-team option physio --off
+```
+
+```bash
+sudo docker compose exec web python3 manage.py intake-team option physio --on --conditions "Mensal. Sessões presenciais combinadas à parte."
+```
+
+Benefícios vão separados por ponto e vírgula: `--benefits "Avaliação; Programa de exercícios"`.
+Também dá para mudar `--title`, `--tagline` e `--description`. Um plano com
+o preço de algum serviço desligado some da página sozinho.
+
 Para ler as anamneses no site (`/pro/triagem`), cada pessoa da equipe entra com
 esse Gmail e ativa a verificação em duas etapas (Conta > Segurança, com o
 Google Authenticator).

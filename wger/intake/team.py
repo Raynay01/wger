@@ -42,6 +42,7 @@ from wger.intake.models import (
     ComboDiscount,
     Intake,
     IntakeRecipient,
+    PlanOption,
     ServicePlan,
 )
 
@@ -161,3 +162,33 @@ def offer(services) -> dict:
             for r in IntakeRecipient.objects.filter(active=True).exclude(whatsapp='')
         ],
     }
+
+
+def plan_options() -> list[dict]:
+    """
+    The active cards of the plan choice with their price; a card whose
+    services are not all offered (plan switched off) is left out
+    """
+    active_plans = set(ServicePlan.objects.filter(active=True).values_list('service', flat=True))
+    result = []
+    for option in PlanOption.objects.filter(active=True):
+        services = option.service_list()
+        if not services or not set(services) <= active_plans:
+            continue
+        price = offer(services)
+        result.append(
+            {
+                'key': option.key,
+                'services': services,
+                'title': option.title,
+                'tagline': option.tagline,
+                'description': option.description,
+                'benefits': option.benefit_list(),
+                'conditions': option.conditions,
+                'highlight': option.highlight,
+                'monthly_price': price['total'],
+                'discount_percent': price['discount_percent'],
+                'monthly_price_with_discount': price['total_with_discount'],
+            }
+        )
+    return result

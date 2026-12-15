@@ -107,6 +107,16 @@ class OfferView(APIView):
         return Response(team.offer(_services(request)))
 
 
+class PlanOptionsView(APIView):
+    """The cards of the plan choice (texts, services and price), public"""
+
+    permission_classes = [AllowAny]
+
+    @extend_schema(responses={200: dict})
+    def get(self, request):
+        return Response({'options': team.plan_options()})
+
+
 def _profile_answers(user) -> dict:
     """Answers kept in the profile, so personal data is not stored twice"""
     birthdate = user.userprofile.birthdate if hasattr(user, 'userprofile') else None
