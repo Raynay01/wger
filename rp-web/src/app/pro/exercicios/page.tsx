@@ -1,12 +1,13 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { ErrorFromQuery } from '@/components/ErrorFromQuery';
+import { ExerciseSearchBox } from '@/components/ExerciseSearchBox';
 import { ExerciseThumb } from '@/components/ExerciseThumb';
 import { Badge, Button, Card, Empty, Field, inputClass } from '@/components/ui';
 import { api } from '@/lib/api';
-import { exerciseNames, rehabExercises, searchExercises } from '@/lib/catalog';
+import { exerciseNames, rehabExercises, searchExercises, strengthExercises } from '@/lib/catalog';
 import { freeMedia } from '@/lib/exerciseMedia';
-import { isRehabGroup, normalizeName, REHAB_GROUPS, rehabGroupsAskedBy } from '@/lib/rehabGroups';
+import { normalizeName, PHYSIO_GROUPS, REHAB_GROUPS, rehabGroupsAskedBy, type RehabGroup } from '@/lib/rehabGroups';
 import { professionalContext } from '@/lib/roles';
 import { teamVideos } from '@/lib/teamVideos';
 import { createTeamExercise } from '../actions';
@@ -24,18 +25,33 @@ const CATEGORY_NAMES: Record<string, string> = {
 
 export const metadata: Metadata = { title: 'Exercícios' };
 
-export default async function ExerciseLibraryPage({ searchParams }: { searchParams: Promise<{ q?: string; grupo?: string; erro?: string }> }) {
-  const { q = '', grupo: chosenGroup, erro } = await searchParams;
-  // Searching "fisioterapia" or "reabilitação" lists the whole group
+/** Tabs of the library: strength training, physiotherapy, stretching and mobility */
+const TABS: { key: string; label: string; groups: RehabGroup[] }[] = [
+  { key: 'musculacao', label: 'Musculação', groups: [] },
+  { key: 'fisioterapia', label: 'Fisioterapia', groups: PHYSIO_GROUPS },
+  { key: 'alongamento', label: 'Alongamento', groups: ['alongamento'] },
+  { key: 'mobilidade', label: 'Mobilidade', groups: ['mobilidade'] },
+];
+
+const STRENGTH_SHOWN = 80;
+
+export default async function ExerciseLibraryPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ q?: string; grupo?: string; regiao?: string; sub?: string; erro?: string }>;
+}) {
+  const { q = '', grupo: chosenGroup, regiao, sub, erro } = await searchParams;
+  // Searching "fisioterapia" or "reabilitação" opens the physiotherapy tab
   const askedByTerm = rehabGroupsAskedBy(normalizeName(q.trim())).length > 0;
-  const grupo = askedByTerm ? 'fisioterapia' : chosenGroup;
-  const rehab = grupo === 'fisioterapia' || isRehabGroup(grupo);
-  const [found, videos, names, free, rehabList, { organizations }, categories] = await Promise.all([
+  const tab = TABS.find(t => t.key === (askedByTerm ? 'fisioterapia' : chosenGroup));
+  const region = Number(regiao) || undefined;
+  const physioSub = tab?.key === 'fisioterapia' ? PHYSIO_GROUPS.find(group => group === sub) : undefined;
+  const [found, videos, names, free, tabList, { organizations }, categories] = await Promise.all([
     searchExercises(q, 60),
     teamVideos(),
     exerciseNames(),
     freeMedia(),
-    rehab ? rehabExercises(isRehabGroup(grupo) ? grupo : undefined) : Promise.resolve([]),
+    !tab ? Promise.resolve([]) : tab.key === 'musculacao' ? strengthExercises(region) : rehabExercises(physioSub ? [physioSub] : tab.groups),
     professionalContext(),
     api<{ results: { id: number; name: string }[] }>('exercisecategory/', { query: { limit: 50 } }).then(page => page.results),
   ]);
@@ -61,6 +77,8 @@ export default async function ExerciseLibraryPage({ searchParams }: { searchPara
     ) : (
       <span className="text-sm text-gray-500">Gravar vídeo</span>
     );
+  const hasMedia = (id: number) => videos.has(id) || free.videos.has(id) || free.images.has(id);
+  const withMediaFirst = <T extends { id: number }>(list: T[]) => [...list.filter(e => hasMedia(e.id)), ...list.filter(e => !hasMedia(e.id))];
   const chip = (active: boolean) =>
     `rounded-full border px-3 py-1.5 text-sm font-medium ${active ? 'border-navy-900 bg-navy-900 text-white' : 'border-navy-100 bg-white text-navy-800 hover:bg-navy-100'}`;
   const recorded = [...videos.values()]
@@ -83,55 +101,74 @@ export default async function ExerciseLibraryPage({ searchParams }: { searchPara
 
       <ErrorFromQuery erro={erro} />
 
-      <form className="flex gap-2" role="search">
-        <input
-          name="q"
-          defaultValue={q}
-          aria-label="Buscar exercício"
-          placeholder="Buscar: agachamento, alongamento, mobilidade…"
-          className={`${inputClass} flex-1`}
-        />
-        <Button type="submit" variant="secondary">
-          Buscar
-        </Button>
-      </form>
+      <ExerciseSearchBox key={q} initial={q} />
 
-      <nav aria-label="Fisioterapia, alongamento e mobilidade" className="flex flex-wrap gap-2">
-        <Link href="/pro/exercicios?grupo=fisioterapia" className={chip(grupo === 'fisioterapia')}>
-          Fisioterapia, alongamento e mobilidade
-        </Link>
-        {REHAB_GROUPS.map(group => (
-          <Link key={group.key} href={`/pro/exercicios?grupo=${group.key}`} className={chip(grupo === group.key)}>
-            {group.label}
+      <nav aria-label="Tipos de exercício" className="flex flex-wrap gap-2">
+        {TABS.map(t => (
+          <Link key={t.key} href={`/pro/exercicios?grupo=${t.key}`} className={chip(tab?.key === t.key)}>
+            {t.label}
           </Link>
         ))}
-        {rehab && (
+        {tab && (
           <Link href="/pro/exercicios" className="px-2 py-1.5 text-sm text-gray-600 underline">
             Limpar
           </Link>
         )}
       </nav>
 
-      {rehab && (
-        <Card
-          title={`${grupo === 'fisioterapia' ? 'Fisioterapia, alongamento e mobilidade' : REHAB_GROUPS.find(g => g.key === grupo)?.label} (${rehabList.length})`}
-        >
-          {rehabList.length === 0 ? (
-            <Empty title="Nenhum exercício neste grupo">Busque pelo nome ou grave o vídeo de um exercício da sua equipe.</Empty>
+      {tab?.key === 'musculacao' && (
+        <nav aria-label="Regiões" className="flex flex-wrap gap-2">
+          <Link href="/pro/exercicios?grupo=musculacao" className={chip(!region)}>
+            Todas
+          </Link>
+          {categories
+            .filter(category => category.name !== 'Cardio')
+            .map(category => (
+              <Link key={category.id} href={`/pro/exercicios?grupo=musculacao&regiao=${category.id}`} className={chip(region === category.id)}>
+                {CATEGORY_NAMES[category.name] ?? category.name}
+              </Link>
+            ))}
+        </nav>
+      )}
+
+      {tab?.key === 'fisioterapia' && (
+        <nav aria-label="Fisioterapia" className="flex flex-wrap gap-2">
+          <Link href="/pro/exercicios?grupo=fisioterapia" className={chip(!physioSub)}>
+            Todos
+          </Link>
+          {REHAB_GROUPS.filter(group => PHYSIO_GROUPS.includes(group.key)).map(group => (
+            <Link key={group.key} href={`/pro/exercicios?grupo=fisioterapia&sub=${group.key}`} className={chip(physioSub === group.key)}>
+              {group.label}
+            </Link>
+          ))}
+        </nav>
+      )}
+
+      {tab && (
+        <Card title={`${tab.label}${physioSub ? `: ${REHAB_GROUPS.find(g => g.key === physioSub)?.label}` : ''} (${tabList.length})`}>
+          {tabList.length === 0 ? (
+            <Empty title="Nenhum exercício aqui">Busque pelo nome ou cadastre o exercício da sua equipe abaixo.</Empty>
           ) : (
-            <ul className="flex flex-col divide-y divide-navy-100">
-              {rehabList.map(exercise => (
-                <li key={exercise.id}>
-                  <Link href={`/pro/exercicios/${exercise.id}`} className="flex items-center justify-between gap-3 py-2 hover:text-navy-700">
-                    <span className="flex items-center gap-3">
-                      <ExerciseThumb thumb={thumbOf(exercise.id)} />
-                      <span className="font-medium">{exercise.name}</span>
-                    </span>
-                    {media(exercise.id)}
-                  </Link>
-                </li>
-              ))}
-            </ul>
+            <>
+              <ul className="flex flex-col divide-y divide-navy-100">
+                {(tab.key === 'musculacao' ? withMediaFirst(tabList).slice(0, STRENGTH_SHOWN) : tabList).map(exercise => (
+                  <li key={exercise.id}>
+                    <Link href={`/pro/exercicios/${exercise.id}`} className="flex items-center justify-between gap-3 py-2 hover:text-navy-700">
+                      <span className="flex items-center gap-3">
+                        <ExerciseThumb thumb={thumbOf(exercise.id)} />
+                        <span className="font-medium">{exercise.name}</span>
+                      </span>
+                      {media(exercise.id)}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+              {tab.key === 'musculacao' && tabList.length > STRENGTH_SHOWN && (
+                <p className="mt-3 text-sm text-gray-600">
+                  Mostrando {STRENGTH_SHOWN} de {tabList.length}, primeiro os que têm vídeo ou foto. Escolha uma região ou busque pelo nome.
+                </p>
+              )}
+            </>
           )}
         </Card>
       )}

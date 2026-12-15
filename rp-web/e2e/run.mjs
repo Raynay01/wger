@@ -659,6 +659,13 @@ try {
 
   // Search results show a small picture of each exercise
   const freeName = (await bruno.locator('h1').first().textContent())?.trim() ?? '';
+  // Typing shows the matching exercises under the field, with the video playing
+  await bruno.goto(`${WEB}/pro/exercicios`);
+  await bruno.getByLabel('Buscar exercício').pressSequentially(freeName, { delay: 20 });
+  const suggestion = bruno.getByRole('list', { name: 'Sugestões de exercícios' }).getByRole('link', { name: freeName, exact: true });
+  await suggestion.waitFor();
+  await suggestion.locator('video').waitFor();
+  await shot(bruno, '04a-sugestoes-ao-digitar');
   await bruno.goto(`${WEB}/pro/exercicios?q=${encodeURIComponent(freeName)}`);
   const freeRow = bruno.getByRole('link', { name: freeName, exact: false }).first();
   await freeRow.waitFor();
@@ -680,20 +687,29 @@ try {
   await bruno.getByText('elástico acima dos joelhos').waitFor();
   await bruno.goto(`${WEB}/pro/exercicios?q=${encodeURIComponent('elástico E2E ' + run)}`);
   await bruno.getByRole('link', { name: newExercise }).waitFor();
-  log('A busca mostra a miniatura de cada exercício; a equipe cadastra um exercício que falta (nome repetido é recusado) e ele aparece na busca');
+  log('Ao digitar, os exercícios aparecem embaixo do campo com o vídeo rodando; a busca mostra a miniatura de cada exercício; a equipe cadastra um exercício que falta (nome repetido é recusado) e ele aparece na busca');
 
-  // Physiotherapy, stretching and mobility
+  // Tabs: strength training by region, physiotherapy, stretching and mobility apart
   await bruno.goto(`${WEB}/pro/exercicios`);
   await bruno.getByRole('link', { name: 'Alongamento', exact: true }).click();
   await bruno.waitForURL(/grupo=alongamento/);
   await bruno.getByText('Alongamento de posteriores da coxa').waitFor();
   await bruno.getByRole('link', { name: 'Mobilidade', exact: true }).click();
   await bruno.getByText('Mobilidade de tornozelo: círculos').waitFor();
-  assert(!(await bruno.getByText('Alongamento de posteriores da coxa').isVisible()), 'grupo de mobilidade sem os alongamentos');
+  assert(!(await bruno.getByText('Alongamento de posteriores da coxa').isVisible()), 'mobilidade sem os alongamentos');
   await shot(bruno, '04d-biblioteca-mobilidade');
+  await bruno.getByRole('link', { name: 'Fisioterapia', exact: true }).click();
+  await bruno.getByRole('link', { name: /Liberação miofascial com rolo: quadríceps/ }).waitFor();
+  assert(!(await bruno.getByText('Mobilidade de tornozelo: círculos').isVisible()), 'fisioterapia sem a mobilidade');
   await bruno.goto(`${WEB}/pro/exercicios?q=fisioterapia`);
   await bruno.getByRole('link', { name: /Liberação miofascial com rolo: quadríceps/ }).waitFor();
-  log('A biblioteca separa alongamento, mobilidade, liberação miofascial e estabilidade, e a busca "fisioterapia" acha todos');
+  await bruno.getByRole('link', { name: 'Musculação', exact: true }).click();
+  await bruno.getByText(/^Musculação \(\d+\)$/).waitFor();
+  assert(!(await bruno.getByText('Alongamento de posteriores da coxa').isVisible()), 'musculação sem os alongamentos');
+  await bruno.getByRole('navigation', { name: 'Regiões' }).getByRole('link', { name: 'Pernas', exact: true }).click();
+  await bruno.waitForURL(/regiao=\d+/);
+  await shot(bruno, '04e-biblioteca-musculacao');
+  log('A biblioteca tem abas de musculação (por região), fisioterapia, alongamento e mobilidade; a busca "fisioterapia" abre a fisioterapia');
 
   // Periodization: two phases, the first with the routine
   await bruno.goto(`${WEB}/pro`);

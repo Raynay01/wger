@@ -35,6 +35,12 @@ export const REHAB_GROUPS = [
 
 export type RehabGroup = (typeof REHAB_GROUPS)[number]['key'];
 
+/** The groups of the physiotherapy tab; stretching and mobility have tabs of their own */
+export const PHYSIO_GROUPS: RehabGroup[] = ['liberacao', 'estabilidade'];
+
+/** The groups that are not strength training */
+export const NOT_STRENGTH_GROUPS: RehabGroup[] = ['alongamento', 'mobilidade', 'liberacao'];
+
 /** Words that ask for all of these groups at once */
 const ALL_WORDS = ['fisio', 'reabilit', 'rehab'];
 
@@ -47,10 +53,10 @@ export function rehabGroupsOf(searchable: string): RehabGroup[] {
   return REHAB_GROUPS.filter(group => group.words.some(word => searchable.includes(word))).map(group => group.key);
 }
 
-/** The groups a search term asks for: "fisioterapia" asks for all of them */
+/** The groups a search term asks for: "fisioterapia" asks for the physiotherapy groups */
 export function rehabGroupsAskedBy(needle: string): RehabGroup[] {
   if (needle.length >= 4 && ALL_WORDS.some(word => word.startsWith(needle) || needle.startsWith(word))) {
-    return REHAB_GROUPS.map(group => group.key);
+    return [...PHYSIO_GROUPS];
   }
   return [];
 }
