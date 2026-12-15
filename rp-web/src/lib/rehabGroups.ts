@@ -1,7 +1,7 @@
 /** Groups of the library for physiotherapy, stretching and mobility, matched by name (Portuguese or English) */
 export const REHAB_GROUPS = [
   { key: 'alongamento', label: 'Alongamento', words: ['alongamento', 'stretch'] },
-  { key: 'mobilidade', label: 'Mobilidade', words: ['mobilidade', 'mobility', 'circulos', 'circles', 'rotacao de tronco', 'torso rotation'] },
+  { key: 'mobilidade', label: 'Mobilidade', words: ['mobilidade', 'mobility', 'circulos', 'circles'] },
   { key: 'liberacao', label: 'Liberação miofascial', words: ['liberacao miofascial', '-smr', 'foam roll'] },
   {
     key: 'estabilidade',
