@@ -111,6 +111,12 @@ git am /caminho/do/wger/extras/flutter-almova/patches/*.patch
 22. **Começar pelo app:** na tela de login, "Ainda não é paciente? Comece
     aqui" abre `/comecar` do site, onde a pessoa escolhe nutrição, treino e/ou
     fisioterapia e responde a anamnese.
+23. **Escolha de planos na primeira abertura:** sem conta, o app abre nos 4
+    planos do servidor (nutrição, treinamento, nutrição + treinamento,
+    fisioterapia), com preço e detalhes vindos de `/api/v2/intake-options/`.
+    "Continuar" abre a anamnese desses serviços no site; "Já tenho conta" leva
+    ao login, que passa a ser a tela inicial. O "Comece aqui" do login abre
+    essa tela.
 
 Imagens da loja em `play-store/`: as capturas de tela, o ícone de 512 × 512 e a
 imagem de destaque de 1024 × 500. O ícone e o destaque são provisórios, feitos

@@ -1,0 +1,931 @@
+From 824a118744b098b85e3971ccd446e4eb6956df8c Mon Sep 17 00:00:00 2001
+From: Claude <noreply@anthropic.com>
+Date: Tue, 15 Dec 2026 03:48:08 +0000
+Subject: [PATCH] Plan choice as the first screen for people without an account
+
+On the first start, the app shows the plan cards of the server
+(/api/v2/intake-options/: nutrition, training, nutrition + training,
+physiotherapy) with prices and details; continuing opens the anamnesis of
+the chosen services on the site. "I already have an account" goes to the
+login, which is the start screen from then on. The login link for new
+patients now opens this screen instead of the site.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01VRSTuUkoebWWM2DLbPZAvR
+---
+ lib/core/consts.dart                          |   3 +
+ .../auth/screens/plan_choice_screen.dart      | 463 ++++++++++++++++++
+ lib/features/auth/widgets/auth_card.dart      |  12 +-
+ lib/l10n/app_en.arb                           |  54 ++
+ lib/l10n/app_pt.arb                           |  13 +-
+ lib/l10n/app_pt_BR.arb                        |  13 +-
+ lib/main.dart                                 |   3 +-
+ .../auth/screens/auth_screen_test.dart        |  17 +-
+ .../auth/screens/plan_choice_screen_test.dart | 207 ++++++++
+ 9 files changed, 774 insertions(+), 11 deletions(-)
+ create mode 100644 lib/features/auth/screens/plan_choice_screen.dart
+ create mode 100644 test/features/auth/screens/plan_choice_screen_test.dart
+
+diff --git a/lib/core/consts.dart b/lib/core/consts.dart
+index 28655e56..06a13d22 100644
+--- a/lib/core/consts.dart
++++ b/lib/core/consts.dart
+@@ -131,6 +131,9 @@ const PREFS_APP_AUTH_STATE_AT = 'appAuthStateAt';
+ // the returning token is redeemed against the same (e.g. self-hosted) server.
+ const PREFS_APP_AUTH_SERVER = 'appAuthServer';
+ 
++/// The plan choice was shown on this device, the app starts on the login
++const PREFS_PLAN_CHOICE_SEEN = 'planChoiceSeen';
++
+ /// True once PowerSync has been reachable for this user at least once
+ /// (i.e. its liveness probe returned 200).
+ const PREFS_HAS_EVER_SYNCED = 'hasEverSynced';
+diff --git a/lib/features/auth/screens/plan_choice_screen.dart b/lib/features/auth/screens/plan_choice_screen.dart
+new file mode 100644
+index 00000000..1362bef1
+--- /dev/null
++++ b/lib/features/auth/screens/plan_choice_screen.dart
+@@ -0,0 +1,463 @@
++/*
++ * This file is part of wger Workout Manager <https://github.com/wger-project>.
++ * Copyright (c) 2020 - 2026 wger Team
++ *
++ * wger Workout Manager is free software: you can redistribute it and/or modify
++ * it under the terms of the GNU Affero General Public License as published by
++ * the Free Software Foundation, either version 3 of the License, or
++ * (at your option) any later version.
++ *
++ * This program is distributed in the hope that it will be useful,
++ * but WITHOUT ANY WARRANTY; without even the implied warranty of
++ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
++ * GNU Affero General Public License for more details.
++ *
++ * You should have received a copy of the GNU Affero General Public License
++ * along with this program.  If not, see <http://www.gnu.org/licenses/>.
++ */
++
++import 'dart:convert';
++
++import 'package:flutter_riverpod/flutter_riverpod.dart';
++import 'package:intl/intl.dart';
++import 'package:material_ui/material_ui.dart';
++import 'package:url_launcher/url_launcher.dart';
++import 'package:wger/core/consts.dart';
++import 'package:wger/core/network/auth_notifier.dart';
++import 'package:wger/core/network/network_provider.dart';
++import 'package:wger/core/shared_preferences.dart';
++import 'package:wger/l10n/generated/app_localizations.dart';
++
++/// One plan card of the server (`/api/v2/intake-options/`)
++class PlanOption {
++  const PlanOption({
++    required this.key,
++    required this.services,
++    required this.title,
++    required this.tagline,
++    required this.description,
++    required this.benefits,
++    required this.conditions,
++    required this.highlight,
++    required this.monthlyPrice,
++    required this.discountPercent,
++    required this.monthlyPriceWithDiscount,
++  });
++
++  factory PlanOption.fromJson(Map<String, dynamic> json) => PlanOption(
++    key: json['key'] as String,
++    services: (json['services'] as List).cast<String>(),
++    title: json['title'] as String,
++    tagline: json['tagline'] as String? ?? '',
++    description: json['description'] as String? ?? '',
++    benefits: (json['benefits'] as List? ?? const []).cast<String>(),
++    conditions: json['conditions'] as String? ?? '',
++    highlight: json['highlight'] as bool? ?? false,
++    monthlyPrice: double.parse('${json['monthly_price']}'),
++    discountPercent: double.parse('${json['discount_percent']}'),
++    monthlyPriceWithDiscount: double.parse('${json['monthly_price_with_discount']}'),
++  );
++
++  final String key;
++  final List<String> services;
++  final String title;
++  final String tagline;
++  final String description;
++  final List<String> benefits;
++  final String conditions;
++  final bool highlight;
++  final double monthlyPrice;
++  final double discountPercent;
++  final double monthlyPriceWithDiscount;
++}
++
++/// The plan cards of a server; public, so no login is needed
++final planOptionsProvider = FutureProvider.autoDispose.family<List<PlanOption>, String>((
++  ref,
++  serverUrl,
++) async {
++  final client = ref.read(authHttpClientProvider);
++  final response = await client.get(Uri.parse('$serverUrl/api/v2/intake-options/'));
++  if (response.statusCode != 200) {
++    throw Exception('intake-options: ${response.statusCode}');
++  }
++  final body = json.decode(utf8.decode(response.bodyBytes)) as Map<String, dynamic>;
++  return (body['options'] as List)
++      .map((o) => PlanOption.fromJson(o as Map<String, dynamic>))
++      .toList();
++});
++
++/// Whether the plan choice was already shown on this device
++Future<bool> planChoiceSeen() async =>
++    await PreferenceHelper.asyncPref.getBool(PREFS_PLAN_CHOICE_SEEN) ?? false;
++
++Future<void> markPlanChoiceSeen() =>
++    PreferenceHelper.asyncPref.setBool(PREFS_PLAN_CHOICE_SEEN, true);
++
++/// The first screen for someone without an account: the plans of the
++/// server, their details and the way on to the anamnesis on the site
++class PlanChoiceScreen extends ConsumerStatefulWidget {
++  const PlanChoiceScreen({required this.onHaveAccount, this.serverUrl});
++
++  /// "I already have an account": on to the login
++  final VoidCallback onHaveAccount;
++
++  /// The server to show; the last one used when null
++  final String? serverUrl;
++
++  @override
++  ConsumerState<PlanChoiceScreen> createState() => _PlanChoiceScreenState();
++}
++
++class _PlanChoiceScreenState extends ConsumerState<PlanChoiceScreen> {
++  String? _serverUrl;
++  String? _chosen;
++
++  @override
++  void initState() {
++    super.initState();
++    if (widget.serverUrl != null) {
++      _serverUrl = _trim(widget.serverUrl!);
++    } else {
++      AuthNotifier.getServerUrlFromPrefs().then((value) {
++        if (mounted) {
++          setState(() => _serverUrl = _trim(value));
++        }
++      });
++    }
++  }
++
++  static String _trim(String url) => url.endsWith('/') ? url.substring(0, url.length - 1) : url;
++
++  Future<void> _continue(PlanOption option) async {
++    await markPlanChoiceSeen();
++    await launchUrl(
++      Uri.parse('$_serverUrl/comecar/anamnese?servicos=${option.services.join(',')}'),
++      mode: LaunchMode.externalApplication,
++    );
++  }
++
++  Future<void> _haveAccount() async {
++    await markPlanChoiceSeen();
++    widget.onHaveAccount();
++  }
++
++  @override
++  Widget build(BuildContext context) {
++    final i18n = AppLocalizations.of(context);
++    final scheme = Theme.of(context).colorScheme;
++    final serverUrl = _serverUrl;
++    final options = serverUrl == null ? null : ref.watch(planOptionsProvider(serverUrl));
++    final list = options?.value ?? const <PlanOption>[];
++    final chosen = list.where((o) => o.key == _chosen).firstOrNull;
++
++    return Scaffold(
++      body: SafeArea(
++        child: Column(
++          children: [
++            Expanded(
++              child: ListView(
++                padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
++                children: [
++                  Row(
++                    children: [
++                      Text(
++                        'ALMOVA',
++                        style: Theme.of(
++                          context,
++                        ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold),
++                      ),
++                      const Spacer(),
++                      TextButton(
++                        key: const Key('planChoiceHaveAccount'),
++                        onPressed: _haveAccount,
++                        child: Text(i18n.planChoiceHaveAccount),
++                      ),
++                    ],
++                  ),
++                  const SizedBox(height: 20),
++                  Text(
++                    i18n.planChoiceTitle,
++                    style: Theme.of(
++                      context,
++                    ).textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.bold),
++                  ),
++                  const SizedBox(height: 8),
++                  Text(
++                    i18n.planChoiceSubtitle,
++                    style: TextStyle(color: scheme.onSurfaceVariant),
++                  ),
++                  const SizedBox(height: 20),
++                  if (options == null || options.isLoading)
++                    const Padding(
++                      padding: EdgeInsets.all(32),
++                      child: Center(child: CircularProgressIndicator()),
++                    )
++                  else if (options.hasError || list.isEmpty)
++                    _Unavailable(
++                      onRetry: () => ref.invalidate(planOptionsProvider(serverUrl!)),
++                      onOpenSite: () => launchUrl(
++                        Uri.parse('$serverUrl/comecar'),
++                        mode: LaunchMode.externalApplication,
++                      ),
++                    )
++                  else
++                    for (final option in list)
++                      _PlanCard(
++                        option: option,
++                        selected: option.key == _chosen,
++                        onTap: () => setState(() => _chosen = option.key),
++                      ),
++                ],
++              ),
++            ),
++            if (list.isNotEmpty)
++              Padding(
++                padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
++                child: SizedBox(
++                  width: double.infinity,
++                  child: FilledButton(
++                    key: const Key('planChoiceContinue'),
++                    style: FilledButton.styleFrom(
++                      padding: const EdgeInsets.symmetric(vertical: 16),
++                    ),
++                    onPressed: chosen == null ? null : () => _continue(chosen),
++                    child: Text(
++                      chosen == null ? i18n.planChoicePick : i18n.planChoiceContinue(chosen.title),
++                    ),
++                  ),
++                ),
++              ),
++          ],
++        ),
++      ),
++    );
++  }
++}
++
++class _Unavailable extends StatelessWidget {
++  const _Unavailable({required this.onRetry, required this.onOpenSite});
++
++  final VoidCallback onRetry;
++  final VoidCallback onOpenSite;
++
++  @override
++  Widget build(BuildContext context) {
++    final i18n = AppLocalizations.of(context);
++    return Column(
++      children: [
++        Text(i18n.planChoiceUnavailable, textAlign: TextAlign.center),
++        const SizedBox(height: 12),
++        Wrap(
++          spacing: 8,
++          alignment: WrapAlignment.center,
++          children: [
++            OutlinedButton(onPressed: onRetry, child: Text(i18n.planChoiceRetry)),
++            FilledButton.tonal(
++              key: const Key('planChoiceOpenSite'),
++              onPressed: onOpenSite,
++              child: Text(i18n.planChoiceOpenSite),
++            ),
++          ],
++        ),
++      ],
++    );
++  }
++}
++
++/// The icon of a plan, by its services
++IconData _iconOf(List<String> services) {
++  if (services.contains('physio')) {
++    return Icons.healing;
++  }
++  if (services.contains('nutrition') && services.contains('training')) {
++    return Icons.auto_awesome;
++  }
++  return services.contains('nutrition') ? Icons.eco : Icons.fitness_center;
++}
++
++class _PlanCard extends StatelessWidget {
++  const _PlanCard({required this.option, required this.selected, required this.onTap});
++
++  final PlanOption option;
++  final bool selected;
++  final VoidCallback onTap;
++
++  @override
++  Widget build(BuildContext context) {
++    final i18n = AppLocalizations.of(context);
++    final theme = Theme.of(context);
++    final scheme = theme.colorScheme;
++    final money = NumberFormat.simpleCurrency(
++      locale: Localizations.localeOf(context).toString(),
++      name: 'BRL',
++    );
++    final discounted = option.discountPercent > 0;
++
++    return Padding(
++      padding: const EdgeInsets.only(bottom: 12),
++      child: Semantics(
++        selected: selected,
++        inMutuallyExclusiveGroup: true,
++        child: AnimatedContainer(
++          duration: const Duration(milliseconds: 250),
++          decoration: BoxDecoration(
++            color: selected ? scheme.secondaryContainer : scheme.surfaceContainerHigh,
++            borderRadius: BorderRadius.circular(24),
++            border: Border.all(color: selected ? scheme.secondary : Colors.transparent, width: 2),
++          ),
++          child: InkWell(
++            key: Key('plan-${option.key}'),
++            borderRadius: BorderRadius.circular(24),
++            onTap: onTap,
++            child: Padding(
++              padding: const EdgeInsets.all(18),
++              child: Column(
++                crossAxisAlignment: CrossAxisAlignment.start,
++                children: [
++                  Row(
++                    children: [
++                      CircleAvatar(
++                        backgroundColor: scheme.primary,
++                        foregroundColor: scheme.onPrimary,
++                        child: Icon(_iconOf(option.services)),
++                      ),
++                      const Spacer(),
++                      if (option.highlight)
++                        Chip(
++                          label: Text(i18n.planChoiceHighlight),
++                          visualDensity: VisualDensity.compact,
++                        ),
++                      Icon(
++                        selected ? Icons.check_circle : Icons.radio_button_unchecked,
++                        color: selected ? scheme.secondary : scheme.outline,
++                      ),
++                    ],
++                  ),
++                  const SizedBox(height: 12),
++                  Text(
++                    option.title,
++                    style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
++                  ),
++                  if (option.tagline.isNotEmpty)
++                    Padding(
++                      padding: const EdgeInsets.only(top: 4),
++                      child: Text(option.tagline, style: TextStyle(color: scheme.onSurfaceVariant)),
++                    ),
++                  const SizedBox(height: 12),
++                  Wrap(
++                    crossAxisAlignment: WrapCrossAlignment.end,
++                    spacing: 8,
++                    children: [
++                      if (discounted)
++                        Text(
++                          money.format(option.monthlyPrice),
++                          style: const TextStyle(decoration: TextDecoration.lineThrough),
++                        ),
++                      Text(
++                        money.format(option.monthlyPriceWithDiscount),
++                        style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold),
++                      ),
++                      Text(i18n.planChoicePerMonth),
++                      if (discounted)
++                        Text(
++                          i18n.planChoiceDiscount(
++                            NumberFormat.decimalPattern(
++                              Localizations.localeOf(context).toString(),
++                            ).format(option.discountPercent),
++                          ),
++                          style: TextStyle(color: scheme.secondary, fontWeight: FontWeight.w600),
++                        ),
++                    ],
++                  ),
++                  // The details open under the chosen card
++                  AnimatedSize(
++                    duration: const Duration(milliseconds: 250),
++                    alignment: Alignment.topCenter,
++                    child: selected
++                        ? _Details(option: option)
++                        : const SizedBox(width: double.infinity),
++                  ),
++                ],
++              ),
++            ),
++          ),
++        ),
++      ),
++    );
++  }
++}
++
++class _Details extends StatelessWidget {
++  const _Details({required this.option});
++
++  final PlanOption option;
++
++  @override
++  Widget build(BuildContext context) {
++    final scheme = Theme.of(context).colorScheme;
++    return Padding(
++      padding: const EdgeInsets.only(top: 14),
++      child: Column(
++        crossAxisAlignment: CrossAxisAlignment.start,
++        children: [
++          if (option.description.isNotEmpty) Text(option.description),
++          const SizedBox(height: 10),
++          for (final benefit in option.benefits)
++            Padding(
++              padding: const EdgeInsets.only(bottom: 6),
++              child: Row(
++                crossAxisAlignment: CrossAxisAlignment.start,
++                children: [
++                  Icon(Icons.check, size: 18, color: scheme.secondary),
++                  const SizedBox(width: 8),
++                  Expanded(child: Text(benefit)),
++                ],
++              ),
++            ),
++          if (option.conditions.isNotEmpty)
++            Padding(
++              padding: const EdgeInsets.only(top: 6),
++              child: Text(
++                option.conditions,
++                style: TextStyle(color: scheme.onSurfaceVariant, fontSize: 13),
++              ),
++            ),
++        ],
++      ),
++    );
++  }
++}
++
++/// Logged out: the plan choice on the first start, the login afterwards
++class LoggedOutScreen extends StatefulWidget {
++  const LoggedOutScreen({required this.login});
++
++  final Widget login;
++
++  @override
++  State<LoggedOutScreen> createState() => _LoggedOutScreenState();
++}
++
++class _LoggedOutScreenState extends State<LoggedOutScreen> {
++  bool? _seen;
++
++  @override
++  void initState() {
++    super.initState();
++    planChoiceSeen().then((seen) {
++      if (mounted) {
++        setState(() => _seen = seen);
++      }
++    });
++  }
++
++  @override
++  Widget build(BuildContext context) {
++    return switch (_seen) {
++      null => const Scaffold(body: SizedBox.shrink()),
++      false => PlanChoiceScreen(onHaveAccount: () => setState(() => _seen = true)),
++      true => widget.login,
++    };
++  }
++}
+diff --git a/lib/features/auth/widgets/auth_card.dart b/lib/features/auth/widgets/auth_card.dart
+index 52ce32b5..a4ddc2f6 100644
+--- a/lib/features/auth/widgets/auth_card.dart
++++ b/lib/features/auth/widgets/auth_card.dart
+@@ -31,6 +31,7 @@ import 'package:wger/core/network/auth_notifier.dart';
+ import 'package:wger/core/network/auth_state.dart';
+ import 'package:wger/core/widgets/server_config_warning_dialog.dart';
+ import 'package:wger/features/auth/screens/mfa_challenge_screen.dart';
++import 'package:wger/features/auth/screens/plan_choice_screen.dart';
+ import 'package:wger/features/auth/widgets/advanced_sheet.dart';
+ import 'package:wger/l10n/generated/app_localizations.dart';
+ 
+@@ -133,9 +134,16 @@ class _AuthCardState extends ConsumerState<AuthCard> {
+     return serverUrl;
+   }
+ 
+-  /// New people choose their services and answer the intake on the site
++  /// New people choose their plan here and answer the intake on the site
+   Future<void> _launchStart() async {
+-    await launchUrl(Uri.parse('${_siteUrl()}/comecar'), mode: LaunchMode.externalApplication);
++    await Navigator.of(context).push(
++      MaterialPageRoute<void>(
++        builder: (context) => PlanChoiceScreen(
++          serverUrl: _siteUrl(),
++          onHaveAccount: () => Navigator.of(context).pop(),
++        ),
++      ),
++    );
+   }
+ 
+   void _preFillTextFields() {
+diff --git a/lib/l10n/app_en.arb b/lib/l10n/app_en.arb
+index 05150e2c..bcfc2c3c 100644
+--- a/lib/l10n/app_en.arb
++++ b/lib/l10n/app_en.arb
+@@ -2302,5 +2302,59 @@
+   "startIntakeLink": "Not a patient yet? Start here",
+   "@startIntakeLink": {
+     "description": "Login screen link to the site page where new patients choose services and answer the intake"
++  },
++  "planChoiceTitle": "What do you want to take care of?",
++  "@planChoiceTitle": {
++    "description": "Title of the first screen, where new people choose a plan"
++  },
++  "planChoiceSubtitle": "Choose the plan. Then a short anamnesis on the site lets the professionals get to know you.",
++  "@planChoiceSubtitle": {
++    "description": "Subtitle of the plan choice"
++  },
++  "planChoiceHaveAccount": "I already have an account",
++  "@planChoiceHaveAccount": {
++    "description": "Plan choice: on to the login"
++  },
++  "planChoicePick": "Choose a plan to continue",
++  "@planChoicePick": {
++    "description": "Plan choice button before a plan is chosen"
++  },
++  "planChoiceHighlight": "Most complete",
++  "@planChoiceHighlight": {
++    "description": "Badge of the highlighted plan"
++  },
++  "planChoicePerMonth": "/month",
++  "@planChoicePerMonth": {
++    "description": "After the monthly price of a plan"
++  },
++  "planChoiceUnavailable": "The plans could not be loaded.",
++  "@planChoiceUnavailable": {
++    "description": "Plan choice: the server could not be reached"
++  },
++  "planChoiceRetry": "Try again",
++  "@planChoiceRetry": {
++    "description": "Plan choice: load the plans again"
++  },
++  "planChoiceOpenSite": "See the plans on the site",
++  "@planChoiceOpenSite": {
++    "description": "Plan choice: open the start page of the site"
++  },
++  "planChoiceContinue": "Continue with {title}",
++  "@planChoiceContinue": {
++    "description": "Plan choice button with the chosen plan",
++    "placeholders": {
++      "title": {
++        "type": "String"
++      }
++    }
++  },
++  "planChoiceDiscount": "{percent}% off",
++  "@planChoiceDiscount": {
++    "description": "Discount of a plan that combines services",
++    "placeholders": {
++      "percent": {
++        "type": "String"
++      }
++    }
+   }
+ }
+diff --git a/lib/l10n/app_pt.arb b/lib/l10n/app_pt.arb
+index 3adb8e80..978da6dc 100644
+--- a/lib/l10n/app_pt.arb
++++ b/lib/l10n/app_pt.arb
+@@ -1183,5 +1183,16 @@
+     "webHandoffLinkLabel": "Entrar com a conta Google",
+     "webHandoffLinkSubtitle": "Abre o site do ALMOVA no navegador",
+     "loginOrWithPassword": "ou com usuário e senha",
+-    "startIntakeLink": "Ainda não é paciente? Comece aqui"
++    "startIntakeLink": "Ainda não é paciente? Comece aqui",
++  "planChoiceTitle": "Com o que você quer cuidar?",
++  "planChoiceSubtitle": "Escolha o plano. Em seguida, uma anamnese curta no site para os profissionais conhecerem você.",
++  "planChoiceHaveAccount": "Já tenho conta",
++  "planChoicePick": "Escolha um plano para continuar",
++  "planChoiceHighlight": "Mais completo",
++  "planChoicePerMonth": "/mês",
++  "planChoiceUnavailable": "Não foi possível carregar os planos.",
++  "planChoiceRetry": "Tentar de novo",
++  "planChoiceOpenSite": "Ver os planos no site",
++  "planChoiceContinue": "Continuar com {title}",
++  "planChoiceDiscount": "{percent}% de desconto"
+ }
+diff --git a/lib/l10n/app_pt_BR.arb b/lib/l10n/app_pt_BR.arb
+index 57b8fb07..f679af56 100644
+--- a/lib/l10n/app_pt_BR.arb
++++ b/lib/l10n/app_pt_BR.arb
+@@ -1366,5 +1366,16 @@
+     "sharingNotes": "Observações dos profissionais",
+     "sharingNotesText": "O que os seus outros profissionais anotaram.",
+     "loginOrWithPassword": "ou com usuário e senha",
+-    "startIntakeLink": "Ainda não é paciente? Comece aqui"
++    "startIntakeLink": "Ainda não é paciente? Comece aqui",
++  "planChoiceTitle": "Com o que você quer cuidar?",
++  "planChoiceSubtitle": "Escolha o plano. Em seguida, uma anamnese curta no site para os profissionais conhecerem você.",
++  "planChoiceHaveAccount": "Já tenho conta",
++  "planChoicePick": "Escolha um plano para continuar",
++  "planChoiceHighlight": "Mais completo",
++  "planChoicePerMonth": "/mês",
++  "planChoiceUnavailable": "Não foi possível carregar os planos.",
++  "planChoiceRetry": "Tentar de novo",
++  "planChoiceOpenSite": "Ver os planos no site",
++  "planChoiceContinue": "Continuar com {title}",
++  "planChoiceDiscount": "{percent}% de desconto"
+ }
+diff --git a/lib/main.dart b/lib/main.dart
+index c9f09ee1..735d4247 100644
+--- a/lib/main.dart
++++ b/lib/main.dart
+@@ -53,6 +53,7 @@ import 'package:wger/core/widgets/scroll_behavior.dart';
+ import 'package:wger/features/account/widgets/settings.dart';
+ import 'package:wger/features/auth/screens/auth_screen.dart';
+ import 'package:wger/features/auth/screens/auto_login_error_screen.dart';
++import 'package:wger/features/auth/screens/plan_choice_screen.dart';
+ import 'package:wger/features/exercises/screens/add_exercise_screen.dart';
+ import 'package:wger/features/exercises/screens/exercise_screen.dart';
+ import 'package:wger/features/exercises/screens/exercises_screen.dart';
+@@ -195,7 +196,7 @@ class MainApp extends ConsumerWidget {
+       case AuthStatus.powerSyncUnreachable:
+         return const PowerSyncUnreachableScreen();
+       case AuthStatus.loggedOut:
+-        return const AuthScreen();
++        return const LoggedOutScreen(login: AuthScreen());
+     }
+   }
+ 
+diff --git a/test/features/auth/screens/auth_screen_test.dart b/test/features/auth/screens/auth_screen_test.dart
+index 3cee8b63..ea9c870c 100644
+--- a/test/features/auth/screens/auth_screen_test.dart
++++ b/test/features/auth/screens/auth_screen_test.dart
+@@ -35,6 +35,7 @@ import 'package:wger/core/network/secure_token_storage.dart';
+ import 'package:wger/core/shared_preferences.dart';
+ import 'package:wger/features/auth/screens/auth_screen.dart';
+ import 'package:wger/features/auth/screens/mfa_challenge_screen.dart';
++import 'package:wger/features/auth/screens/plan_choice_screen.dart';
+ import 'package:wger/l10n/generated/app_localizations.dart';
+ import 'package:wger/l10n/localizations_delegates.dart';
+ 
+@@ -782,13 +783,12 @@ void main() {
+       expect(state, isNotEmpty);
+     });
+ 
+-    testWidgets('New people are sent to the start page of the site', (
++    testWidgets('New people are sent to the plan choice, and back to the login', (
+       WidgetTester tester,
+     ) async {
+-      final original = UrlLauncherPlatform.instance;
+-      final fake = _FakeUrlLauncher();
+-      UrlLauncherPlatform.instance = fake;
+-      addTearDown(() => UrlLauncherPlatform.instance = original);
++      when(
++        mockClient.get(Uri.parse('https://wger.de/api/v2/intake-options/')),
++      ).thenAnswer((_) async => Response('{"options": []}', 200));
+ 
+       await tester.binding.setSurfaceSize(const Size(1080, 1920));
+       tester.view.devicePixelRatio = 1.0;
+@@ -798,7 +798,12 @@ void main() {
+       await tester.ensureVisible(find.byKey(const Key('startIntakeLink')));
+       await tester.tap(find.byKey(const Key('startIntakeLink')));
+       await tester.pumpAndSettle();
+-      expect(fake.launchedUrl, 'https://wger.de/comecar');
++      expect(find.byType(PlanChoiceScreen), findsOneWidget);
++
++      await tester.tap(find.byKey(const Key('planChoiceHaveAccount')));
++      await tester.pumpAndSettle();
++      expect(find.byType(PlanChoiceScreen), findsNothing);
++      expect(find.byKey(const Key('startIntakeLink')), findsOneWidget);
+ 
+       // Only on the login: registering is the other way in
+       await tester.tap(find.byKey(const Key('toggleActionButton')));
+diff --git a/test/features/auth/screens/plan_choice_screen_test.dart b/test/features/auth/screens/plan_choice_screen_test.dart
+new file mode 100644
+index 00000000..2b59e0ed
+--- /dev/null
++++ b/test/features/auth/screens/plan_choice_screen_test.dart
+@@ -0,0 +1,207 @@
++/*
++ * This file is part of wger Workout Manager <https://github.com/wger-project>.
++ * Copyright (c) 2020 - 2026 wger Team
++ *
++ * wger Workout Manager is free software: you can redistribute it and/or modify
++ * it under the terms of the GNU Affero General Public License as published by
++ * the Free Software Foundation, either version 3 of the License, or
++ * (at your option) any later version.
++ *
++ * This program is distributed in the hope that it will be useful,
++ * but WITHOUT ANY WARRANTY; without even the implied warranty of
++ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
++ * GNU Affero General Public License for more details.
++ *
++ * You should have received a copy of the GNU Affero General Public License
++ * along with this program.  If not, see <http://www.gnu.org/licenses/>.
++ */
++
++import 'dart:convert';
++
++import 'package:flutter_riverpod/flutter_riverpod.dart';
++import 'package:flutter_test/flutter_test.dart';
++import 'package:http/http.dart' as http;
++import 'package:http/testing.dart';
++import 'package:material_ui/material_ui.dart';
++import 'package:plugin_platform_interface/plugin_platform_interface.dart';
++import 'package:url_launcher_platform_interface/url_launcher_platform_interface.dart';
++import 'package:wger/core/consts.dart';
++import 'package:wger/core/network/network_provider.dart';
++import 'package:wger/core/shared_preferences.dart';
++import 'package:wger/features/auth/screens/plan_choice_screen.dart';
++import 'package:wger/l10n/generated/app_localizations.dart';
++import 'package:wger/l10n/localizations_delegates.dart';
++
++import '../../../helpers/fake_auth_environment.dart';
++
++class _FakeUrlLauncher extends Fake with MockPlatformInterfaceMixin implements UrlLauncherPlatform {
++  String? launchedUrl;
++
++  @override
++  Future<bool> launchUrl(String url, LaunchOptions options) async {
++    launchedUrl = url;
++    return true;
++  }
++}
++
++const _server = 'https://almova.example';
++
++Map<String, dynamic> _option(
++  String key,
++  List<String> services,
++  String title, {
++  String price = '199.00',
++  String discount = '0.00',
++  String withDiscount = '199.00',
++  bool highlight = false,
++  List<String> benefits = const [],
++}) => {
++  'key': key,
++  'services': services,
++  'title': title,
++  'tagline': 'Tagline of $title',
++  'description': 'Description of $title',
++  'benefits': benefits,
++  'conditions': 'Conditions of $title',
++  'highlight': highlight,
++  'monthly_price': price,
++  'discount_percent': discount,
++  'monthly_price_with_discount': withDiscount,
++};
++
++final _options = {
++  'options': [
++    _option('nutrition', ['nutrition'], 'Nutrição'),
++    _option('training', ['training'], 'Treinamento', price: '149.00', withDiscount: '149.00'),
++    _option(
++      'nutrition-training',
++      ['nutrition', 'training'],
++      'Nutrição + Treinamento',
++      price: '348.00',
++      discount: '10.00',
++      withDiscount: '313.20',
++      highlight: true,
++    ),
++    _option(
++      'physio',
++      ['physio'],
++      'Fisioterapia e Reabilitação',
++      price: '180.00',
++      withDiscount: '180.00',
++      benefits: ['Registro de dor de 0 a 10'],
++    ),
++  ],
++};
++
++void main() {
++  installFakeAuthEnvironment();
++
++  late _FakeUrlLauncher launcher;
++  late List<Uri> requested;
++
++  setUp(() async {
++    final original = UrlLauncherPlatform.instance;
++    launcher = _FakeUrlLauncher();
++    UrlLauncherPlatform.instance = launcher;
++    addTearDown(() => UrlLauncherPlatform.instance = original);
++    requested = [];
++    await PreferenceHelper.asyncPref.setString(
++      PREFS_LAST_SERVER,
++      json.encode({'serverUrl': '$_server/'}),
++    );
++  });
++
++  Widget app(Widget home, {int status = 200}) {
++    final client = MockClient((request) async {
++      requested.add(request.url);
++      return http.Response.bytes(utf8.encode(json.encode(_options)), status);
++    });
++    return ProviderScope(
++      overrides: [authHttpClientProvider.overrideWithValue(client)],
++      child: MaterialApp(
++        localizationsDelegates: appLocalizationsDelegates,
++        supportedLocales: AppLocalizations.supportedLocales,
++        locale: const Locale('pt', 'BR'),
++        home: home,
++      ),
++    );
++  }
++
++  Future<void> pump(WidgetTester tester, Widget widget) async {
++    await tester.binding.setSurfaceSize(const Size(1080, 2400));
++    addTearDown(() => tester.binding.setSurfaceSize(null));
++    await tester.pumpWidget(widget);
++    await tester.pumpAndSettle();
++  }
++
++  testWidgets('Shows the plans of the last server with their prices', (tester) async {
++    await pump(tester, app(PlanChoiceScreen(onHaveAccount: () {})));
++
++    expect(requested, [Uri.parse('$_server/api/v2/intake-options/')]);
++    expect(find.text('Com o que você quer cuidar?'), findsOneWidget);
++    expect(find.text('Nutrição'), findsOneWidget);
++    expect(find.text('Treinamento'), findsOneWidget);
++    expect(find.text('Nutrição + Treinamento'), findsOneWidget);
++    expect(find.text('Fisioterapia e Reabilitação'), findsOneWidget);
++    expect(find.text('Mais completo'), findsOneWidget);
++    expect(find.textContaining('313,20'), findsOneWidget);
++    expect(find.textContaining('348,00'), findsOneWidget);
++    expect(find.text('10% de desconto'), findsOneWidget);
++    // Nothing chosen yet: no details, no way on
++    expect(find.text('Registro de dor de 0 a 10'), findsNothing);
++    final button = tester.widget<FilledButton>(find.byKey(const Key('planChoiceContinue')));
++    expect(button.onPressed, isNull);
++  });
++
++  testWidgets('A chosen plan opens its details and goes on to its anamnesis', (tester) async {
++    await pump(tester, app(PlanChoiceScreen(onHaveAccount: () {})));
++
++    await tester.tap(find.byKey(const Key('plan-physio')));
++    await tester.pumpAndSettle();
++    expect(find.text('Registro de dor de 0 a 10'), findsOneWidget);
++    expect(find.text('Conditions of Fisioterapia e Reabilitação'), findsOneWidget);
++
++    await tester.tap(find.text('Continuar com Fisioterapia e Reabilitação'));
++    await tester.pumpAndSettle();
++    expect(launcher.launchedUrl, '$_server/comecar/anamnese?servicos=physio');
++    expect(await PreferenceHelper.asyncPref.getBool(PREFS_PLAN_CHOICE_SEEN), isTrue);
++
++    // Switching plans keeps only one chosen
++    await tester.tap(find.byKey(const Key('plan-nutrition-training')));
++    await tester.pumpAndSettle();
++    expect(find.text('Registro de dor de 0 a 10'), findsNothing);
++    await tester.tap(find.text('Continuar com Nutrição + Treinamento'));
++    await tester.pumpAndSettle();
++    expect(launcher.launchedUrl, '$_server/comecar/anamnese?servicos=nutrition,training');
++  });
++
++  testWidgets('Without the plans, the site is offered instead', (tester) async {
++    await pump(tester, app(PlanChoiceScreen(onHaveAccount: () {}), status: 503));
++
++    expect(find.text('Não foi possível carregar os planos.'), findsOneWidget);
++    expect(find.byKey(const Key('planChoiceContinue')), findsNothing);
++    await tester.tap(find.byKey(const Key('planChoiceOpenSite')));
++    await tester.pumpAndSettle();
++    expect(launcher.launchedUrl, '$_server/comecar');
++  });
++
++  testWidgets('The first start shows the plans, "I have an account" the login', (tester) async {
++    const login = Text('login');
++    await pump(tester, app(const LoggedOutScreen(login: login)));
++    expect(find.byType(PlanChoiceScreen), findsOneWidget);
++    expect(find.text('login'), findsNothing);
++
++    await tester.tap(find.byKey(const Key('planChoiceHaveAccount')));
++    await tester.pumpAndSettle();
++    expect(find.text('login'), findsOneWidget);
++    expect(await PreferenceHelper.asyncPref.getBool(PREFS_PLAN_CHOICE_SEEN), isTrue);
++  });
++
++  testWidgets('Once the plans were shown, the app starts on the login', (tester) async {
++    await PreferenceHelper.asyncPref.setBool(PREFS_PLAN_CHOICE_SEEN, true);
++    await pump(tester, app(const LoggedOutScreen(login: Text('login'))));
++    expect(find.text('login'), findsOneWidget);
++    expect(find.byType(PlanChoiceScreen), findsNothing);
++    expect(requested, isEmpty);
++  });
++}
+-- 
+2.43.0
+
