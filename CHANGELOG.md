@@ -154,6 +154,11 @@ an explicit consent, which is recorded (`/api/v2/consent/`).
   and `/pro/exercicios` groups the library into stretching, mobility,
   myofascial release and activation/stability. Searching "fisioterapia" lists
   all of them.
+* Teams add the exercises the library is missing (`/api/v2/exercise-team-new/`:
+  Portuguese name, body region and steps, refused when the name already
+  exists) and record their video right after. Search results in the library
+  and in the exercise pickers show a small moving picture of each exercise:
+  its video in a loop, or its start and end photos in turn.
 * Exercise library with the team's own demonstration videos: professionals
   record a video per exercise from the phone's camera at `/pro/exercicios`
   (`/api/v2/exercise-team-video/`, up to 100 MB, antivirus checked, private

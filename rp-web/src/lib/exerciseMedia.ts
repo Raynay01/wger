@@ -3,7 +3,7 @@ import 'server-only';
 import { apiUrl } from './session';
 
 /** A free demonstration of the public library (wger.de, Creative Commons) */
-export type FreeMedia = { src: string; credit: string };
+export type FreeMedia = { src: string; credit: string; frames: string[] };
 
 type Media = { videos: Map<number, FreeMedia>; images: Map<number, FreeMedia> };
 
@@ -43,8 +43,12 @@ function byExercise(items: any[], licenses: Map<number, string>, key: 'video' | 
   // The main file first, then any other
   for (const item of [...items].sort((a, b) => Number(b.is_main) - Number(a.is_main))) {
     const src = mediaPath(item[key] ?? '');
-    if (src && !out.has(item.exercise)) {
-      out.set(item.exercise, { src, credit: credit(item, licenses) });
+    const known = out.get(item.exercise);
+    if (src && !known) {
+      out.set(item.exercise, { src, credit: credit(item, licenses), frames: [src] });
+    } else if (src && known && known.frames.length < 4) {
+      // Photos of the start and end of the movement, shown one after the other
+      known.frames.push(src);
     }
   }
   return out;

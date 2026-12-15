@@ -657,6 +657,31 @@ try {
   assert(freeSrc?.startsWith('/media/'), `vídeo gratuito servido pelo site: ${freeSrc}`);
   log('A biblioteca mostra o vídeo gratuito do wger com o crédito do autor');
 
+  // Search results show a small picture of each exercise
+  const freeName = (await bruno.locator('h1').first().textContent())?.trim() ?? '';
+  await bruno.goto(`${WEB}/pro/exercicios?q=${encodeURIComponent(freeName)}`);
+  const freeRow = bruno.getByRole('link', { name: freeName, exact: false }).first();
+  await freeRow.waitFor();
+  await freeRow.locator('video').first().waitFor();
+  assert(await freeRow.locator('video').first().evaluate(v => v.loop && v.muted), 'miniatura em movimento (vídeo em loop, sem som)');
+
+  // An exercise the library doesn't have: the team adds it and records its video
+  await bruno.getByLabel('Nome do exercício').fill(freeName.toUpperCase());
+  await bruno.getByRole('button', { name: 'Cadastrar e gravar o vídeo' }).click();
+  await bruno.getByText(/Esse exercício já existe na biblioteca/).waitFor();
+  const newExercise = `Ponte unilateral com elástico E2E ${run}`;
+  await bruno.getByLabel('Nome do exercício').fill(newExercise);
+  await bruno.locator('select[name=category]').selectOption({ label: 'Pernas' });
+  await bruno.getByLabel('Como fazer (opcional)').fill('Deite de costas com o elástico acima dos joelhos e suba o quadril.');
+  await bruno.getByRole('button', { name: 'Cadastrar e gravar o vídeo' }).click();
+  await bruno.waitForURL(/\/pro\/exercicios\/\d+\?novo=1/);
+  await bruno.getByText('Exercício cadastrado na biblioteca').waitFor();
+  assert((await bruno.locator('h1').first().textContent())?.trim() === newExercise, 'nome do exercício novo');
+  await bruno.getByText('elástico acima dos joelhos').waitFor();
+  await bruno.goto(`${WEB}/pro/exercicios?q=${encodeURIComponent('elástico E2E ' + run)}`);
+  await bruno.getByRole('link', { name: newExercise }).waitFor();
+  log('A busca mostra a miniatura de cada exercício; a equipe cadastra um exercício que falta (nome repetido é recusado) e ele aparece na busca');
+
   // Physiotherapy, stretching and mobility
   await bruno.goto(`${WEB}/pro/exercicios`);
   await bruno.getByRole('link', { name: 'Alongamento', exact: true }).click();

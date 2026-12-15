@@ -21,10 +21,10 @@ export default async function ExercisePage({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ erro?: string; enviado?: string }>;
+  searchParams: Promise<{ erro?: string; enviado?: string; novo?: string }>;
 }) {
   const { id } = await params;
-  const { erro, enviado } = await searchParams;
+  const { erro, enviado, novo } = await searchParams;
   const exerciseId = Number(id);
   if (!Number.isInteger(exerciseId) || exerciseId <= 0) {
     notFound();
@@ -54,6 +54,7 @@ export default async function ExercisePage({
         <h1 className="mt-1 text-2xl font-bold">{name}</h1>
       </div>
       <ErrorFromQuery erro={erro} />
+      {novo && <Notice tone="success">Exercício cadastrado na biblioteca. Agora grave o vídeo da equipe.</Notice>}
       {enviado && <Notice tone="success">Vídeo salvo. Ele já aparece para os pacientes que fazem este exercício.</Notice>}
 
       {video && (

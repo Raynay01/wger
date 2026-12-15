@@ -27,3 +27,27 @@ export async function exerciseDemos(exercises: (number | null | undefined)[]): P
   }
   return out;
 }
+
+/** A small moving picture of each exercise for search results: the team's video, else a free video, else its photos */
+export type Thumb = { kind: 'video' | 'image'; src: string; frames?: string[] };
+
+export async function exerciseThumbs(exercises: number[]): Promise<Map<number, Thumb>> {
+  const out = new Map<number, Thumb>();
+  if (exercises.length === 0) {
+    return out;
+  }
+  const [team, free] = await Promise.all([teamVideos(exercises), freeMedia()]);
+  for (const id of exercises) {
+    const own = team.get(id);
+    const image = free.images.get(id);
+    const video = free.videos.get(id);
+    if (own) {
+      out.set(id, { kind: 'video', src: `/api/videos-exercicio/${own.id}` });
+    } else if (video) {
+      out.set(id, { kind: 'video', src: video.src });
+    } else if (image) {
+      out.set(id, { kind: 'image', src: image.src, frames: image.frames });
+    }
+  }
+  return out;
+}

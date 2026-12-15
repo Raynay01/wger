@@ -1,26 +1,56 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { Badge, Button, Card, Empty, inputClass } from '@/components/ui';
+import { ErrorFromQuery } from '@/components/ErrorFromQuery';
+import { ExerciseThumb } from '@/components/ExerciseThumb';
+import { Badge, Button, Card, Empty, Field, inputClass } from '@/components/ui';
+import { api } from '@/lib/api';
 import { exerciseNames, rehabExercises, searchExercises } from '@/lib/catalog';
 import { freeMedia } from '@/lib/exerciseMedia';
 import { isRehabGroup, normalizeName, REHAB_GROUPS, rehabGroupsAskedBy } from '@/lib/rehabGroups';
+import { professionalContext } from '@/lib/roles';
 import { teamVideos } from '@/lib/teamVideos';
+import { createTeamExercise } from '../actions';
+
+const CATEGORY_NAMES: Record<string, string> = {
+  Abs: 'Abdômen',
+  Arms: 'Braços',
+  Back: 'Costas',
+  Calves: 'Panturrilhas',
+  Cardio: 'Cardio',
+  Chest: 'Peito',
+  Legs: 'Pernas',
+  Shoulders: 'Ombros',
+};
 
 export const metadata: Metadata = { title: 'Exercícios' };
 
-export default async function ExerciseLibraryPage({ searchParams }: { searchParams: Promise<{ q?: string; grupo?: string }> }) {
-  const { q = '', grupo: chosenGroup } = await searchParams;
+export default async function ExerciseLibraryPage({ searchParams }: { searchParams: Promise<{ q?: string; grupo?: string; erro?: string }> }) {
+  const { q = '', grupo: chosenGroup, erro } = await searchParams;
   // Searching "fisioterapia" or "reabilitação" lists the whole group
   const askedByTerm = rehabGroupsAskedBy(normalizeName(q.trim())).length > 0;
   const grupo = askedByTerm ? 'fisioterapia' : chosenGroup;
   const rehab = grupo === 'fisioterapia' || isRehabGroup(grupo);
-  const [found, videos, names, free, rehabList] = await Promise.all([
+  const [found, videos, names, free, rehabList, { organizations }, categories] = await Promise.all([
     searchExercises(q, 60),
     teamVideos(),
     exerciseNames(),
     freeMedia(),
     rehab ? rehabExercises(isRehabGroup(grupo) ? grupo : undefined) : Promise.resolve([]),
+    professionalContext(),
+    api<{ results: { id: number; name: string }[] }>('exercisecategory/', { query: { limit: 50 } }).then(page => page.results),
   ]);
+  const thumbOf = (id: number) => {
+    const own = videos.get(id);
+    if (own) {
+      return { kind: 'video' as const, src: `/api/videos-exercicio/${own.id}` };
+    }
+    const video = free.videos.get(id) ?? null;
+    if (video) {
+      return { kind: 'video' as const, src: video.src };
+    }
+    const image = free.images.get(id) ?? null;
+    return image ? { kind: 'image' as const, src: image.src, frames: image.frames } : null;
+  };
   const media = (id: number) =>
     videos.has(id) ? (
       <Badge tone="neon">Vídeo da equipe</Badge>
@@ -50,6 +80,8 @@ export default async function ExerciseLibraryPage({ searchParams }: { searchPara
           treino e na fisioterapia de todos os pacientes que fazem o exercício.
         </p>
       </div>
+
+      <ErrorFromQuery erro={erro} />
 
       <form className="flex gap-2" role="search">
         <input
@@ -90,8 +122,11 @@ export default async function ExerciseLibraryPage({ searchParams }: { searchPara
             <ul className="flex flex-col divide-y divide-navy-100">
               {rehabList.map(exercise => (
                 <li key={exercise.id}>
-                  <Link href={`/pro/exercicios/${exercise.id}`} className="flex items-center justify-between gap-3 py-3 hover:text-navy-700">
-                    <span className="font-medium">{exercise.name}</span>
+                  <Link href={`/pro/exercicios/${exercise.id}`} className="flex items-center justify-between gap-3 py-2 hover:text-navy-700">
+                    <span className="flex items-center gap-3">
+                      <ExerciseThumb thumb={thumbOf(exercise.id)} />
+                      <span className="font-medium">{exercise.name}</span>
+                    </span>
                     {media(exercise.id)}
                   </Link>
                 </li>
@@ -109,8 +144,11 @@ export default async function ExerciseLibraryPage({ searchParams }: { searchPara
             <ul className="flex flex-col divide-y divide-navy-100">
               {found.map(exercise => (
                 <li key={exercise.id}>
-                  <Link href={`/pro/exercicios/${exercise.id}`} className="flex items-center justify-between gap-3 py-3 hover:text-navy-700">
-                    <span className="font-medium">{exercise.name}</span>
+                  <Link href={`/pro/exercicios/${exercise.id}`} className="flex items-center justify-between gap-3 py-2 hover:text-navy-700">
+                    <span className="flex items-center gap-3">
+                      <ExerciseThumb thumb={thumbOf(exercise.id)} />
+                      <span className="font-medium">{exercise.name}</span>
+                    </span>
                     {media(exercise.id)}
                   </Link>
                 </li>
@@ -120,6 +158,54 @@ export default async function ExerciseLibraryPage({ searchParams }: { searchPara
         </Card>
       )}
 
+      <Card title="Não achou o exercício? Cadastre">
+        <form action={createTeamExercise} className="grid gap-3 sm:grid-cols-2">
+          <input type="hidden" name="back" value="/pro/exercicios" />
+          <Field label="Nome do exercício">
+            <input
+              name="name"
+              required
+              minLength={3}
+              maxLength={200}
+              defaultValue={askedByTerm ? '' : q.trim()}
+              placeholder="Ex.: Ponte unilateral com elástico"
+              className={inputClass}
+            />
+          </Field>
+          <Field label="Região principal">
+            <select name="category" required className={inputClass}>
+              {categories.map(category => (
+                <option key={category.id} value={category.id}>
+                  {CATEGORY_NAMES[category.name] ?? category.name}
+                </option>
+              ))}
+            </select>
+          </Field>
+          {organizations.length > 1 ? (
+            <Field label="Organização">
+              <select name="organization" className={inputClass}>
+                {organizations.map(organization => (
+                  <option key={organization.id} value={organization.id}>
+                    {organization.name}
+                  </option>
+                ))}
+              </select>
+            </Field>
+          ) : (
+            <input type="hidden" name="organization" value={organizations[0]?.id ?? ''} />
+          )}
+          <Field label="Como fazer (opcional)" hint="Os passos que o paciente lê junto com o vídeo.">
+            <textarea name="description" rows={3} maxLength={1500} className={inputClass} />
+          </Field>
+          <div className="sm:col-span-2">
+            <Button type="submit">Cadastrar e gravar o vídeo</Button>
+            <p className="mt-2 text-xs text-gray-500">
+              O nome entra na biblioteca de todos os profissionais do ALMOVA; o vídeo continua só da sua equipe.
+            </p>
+          </div>
+        </form>
+      </Card>
+
       <Card title={`Com vídeo da equipe (${recorded.length})`}>
         {recorded.length === 0 ? (
           <Empty title="Nenhum vídeo ainda">Busque um exercício e toque em “Gravar vídeo”: o celular abre a câmera.</Empty>
@@ -127,8 +213,11 @@ export default async function ExerciseLibraryPage({ searchParams }: { searchPara
           <ul className="flex flex-col divide-y divide-navy-100">
             {recorded.map(item => (
               <li key={item.id}>
-                <Link href={`/pro/exercicios/${item.id}`} className="flex items-center justify-between gap-3 py-3 hover:text-navy-700">
-                  <span className="font-medium">{item.name}</span>
+                <Link href={`/pro/exercicios/${item.id}`} className="flex items-center justify-between gap-3 py-2 hover:text-navy-700">
+                  <span className="flex items-center gap-3">
+                    <ExerciseThumb thumb={thumbOf(item.id)} />
+                    <span className="font-medium">{item.name}</span>
+                  </span>
                   <span className="text-sm text-gray-500">{item.video.uploaded_by_name}</span>
                 </Link>
               </li>

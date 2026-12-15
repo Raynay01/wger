@@ -2,9 +2,10 @@
 
 import { useCallback, useEffect, useId, useState } from 'react';
 import { BarcodeScanner } from './BarcodeScanner';
+import { ExerciseThumb } from './ExerciseThumb';
 import { inputClass } from './ui';
 
-type Option = { id: number; name: string; detail?: string };
+type Option = { id: number; name: string; detail?: string; thumb?: { kind: 'video' | 'image'; src: string } | null };
 type BrandProduct = {
   code: string;
   name: string;
@@ -132,7 +133,7 @@ export function SearchPicker({
       const response = await fetch(`${endpoint}?q=${encodeURIComponent(term)}`, { signal: controller.signal }).catch(() => null);
       if (response?.ok) {
         const items = await response.json();
-        setOptions(items.map((item: any) => ({ id: item.id, name: item.name, detail: describe(kind, item) })));
+        setOptions(items.map((item: any) => ({ id: item.id, name: item.name, detail: describe(kind, item), thumb: item.thumb })));
       }
     }, 250);
     return () => {
@@ -190,9 +191,12 @@ export function SearchPicker({
         >
           {options.map(option => (
             <li key={option.id} role="option" aria-selected={false}>
-              <button type="button" onClick={() => choose(option)} className="flex w-full flex-col items-start px-3 py-2 text-left hover:bg-navy-100">
-                <span className="font-medium">{option.name}</span>
-                {option.detail && <span className="text-xs text-gray-500">{option.detail}</span>}
+              <button type="button" onClick={() => choose(option)} className="flex w-full items-center gap-3 px-3 py-2 text-left hover:bg-navy-100">
+                {kind === 'exercise' && <ExerciseThumb thumb={option.thumb} />}
+                <span className="flex flex-col items-start">
+                  <span className="font-medium">{option.name}</span>
+                  {option.detail && <span className="text-xs text-gray-500">{option.detail}</span>}
+                </span>
               </button>
             </li>
           ))}

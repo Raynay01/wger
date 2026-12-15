@@ -39,7 +39,11 @@ from rest_framework_simplejwt.views import (
 )
 
 # wger
-from wger.care.api import exercise_videos as care_exercise_videos, views as care_api_views
+from wger.care.api import (
+    exercise_videos as care_exercise_videos,
+    team_exercises as care_team_exercises,
+    views as care_api_views,
+)
 from wger.core.api import views as core_api_views
 from wger.exercises.api import views as exercises_api_views
 from wger.exercises.sitemap import ExercisesSitemap
@@ -97,6 +101,11 @@ router.register(
     r'exercise-team-video',
     care_exercise_videos.TeamExerciseVideoViewSet,
     basename='exercise-team-video',
+)
+router.register(
+    r'exercise-team-new',
+    care_team_exercises.TeamExerciseViewSet,
+    basename='exercise-team-new',
 )
 router.register(
     r'multidisciplinary-note',

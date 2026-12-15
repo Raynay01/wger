@@ -1,9 +1,10 @@
 'use server';
 
-import { revalidatePath } from 'next/cache';
+import { revalidatePath, updateTag } from 'next/cache';
 import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { api, ApiError } from '@/lib/api';
+import { CATALOG_TAG, forgetExerciseCatalog } from '@/lib/catalog';
 import { userZone } from '@/lib/userZone';
 import { zonedToUtcIso } from '@/lib/zone';
 
@@ -662,4 +663,31 @@ export async function deleteTeamVideo(formData: FormData) {
   await attempt(formData, () => api(`exercise-team-video/${text(formData, 'id')}/`, { method: 'DELETE' }));
   revalidatePath('/pro/exercicios', 'layout');
   redirect(back(formData));
+}
+
+/** Adds an exercise the library doesn't have, then opens it to record the team's video */
+export async function createTeamExercise(formData: FormData) {
+  let created: { id: number } | undefined;
+  await attempt(formData, async () => {
+    try {
+      created = await api<{ id: number }>('exercise-team-new/', {
+        method: 'POST',
+        body: {
+          organization: text(formData, 'organization'),
+          name: text(formData, 'name'),
+          category: Number(text(formData, 'category')),
+          description: text(formData, 'description'),
+        },
+      });
+    } catch (error) {
+      const existing = error instanceof ApiError ? /already exists in the library \(number (\d+)\)/.exec(error.message) : null;
+      if (existing) {
+        throw new ApiError(400, { name: [`Esse exercício já existe na biblioteca: busque pelo nome ou abra /pro/exercicios/${existing[1]}.`] });
+      }
+      throw error;
+    }
+  });
+  forgetExerciseCatalog();
+  updateTag(CATALOG_TAG);
+  redirect(`/pro/exercicios/${created!.id}?novo=1`);
 }

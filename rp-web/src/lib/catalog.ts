@@ -3,6 +3,9 @@ import 'server-only';
 import { normalizeName, rehabGroupsAskedBy, rehabGroupsOf, type RehabGroup } from './rehabGroups';
 import { apiUrl } from './session';
 
+/** Cache tag of the library's names, refreshed when a team adds an exercise */
+export const CATALOG_TAG = 'exercise-catalog';
+
 const PORTUGUESE = 7;
 const ENGLISH = 2;
 
@@ -14,7 +17,7 @@ async function fetchLanguage(language: number): Promise<Translation[]> {
   const out: Translation[] = [];
   let url: string | null = `${apiUrl()}/api/v2/exercise-translation/?language=${language}&limit=500`;
   while (url) {
-    const response: Response = await fetch(url, { next: { revalidate: 86400 } });
+    const response: Response = await fetch(url, { next: { revalidate: 86400, tags: [CATALOG_TAG] } });
     if (!response.ok) {
       break;
     }
@@ -41,6 +44,11 @@ async function load() {
   }
   cache = { at: Date.now(), names, searchable };
   return cache;
+}
+
+/** Loads the names again on the next search, after a team added an exercise */
+export function forgetExerciseCatalog(): void {
+  cache = null;
 }
 
 /** Exercise names of the public library, Portuguese where available */
