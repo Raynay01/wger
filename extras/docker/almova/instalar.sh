@@ -203,6 +203,8 @@ fi
 
 # Names in Portuguese and the powerlifting variations: kept up to date on every update
 say "Atualizando nomes dos exercícios e variações de powerlifting"
+docker compose exec -T web python3 manage.py import-exercise-names-pt >/dev/null \
+    || echo "Aviso: os nomes em português não atualizaram; a próxima atualização tenta de novo"
 docker compose exec -T web python3 manage.py import-free-exercise-db >/dev/null \
     || echo "Aviso: os nomes dos exercícios gratuitos não atualizaram; a próxima atualização tenta de novo"
 docker compose exec -T web python3 manage.py import-powerlifting \

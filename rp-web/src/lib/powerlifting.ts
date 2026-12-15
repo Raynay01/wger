@@ -48,6 +48,7 @@ const NOT_POWERLIFTING = [
   'impulso',
   'thrust',
   'peso corporal',
+  'sem peso',
   'bodyweight',
   'prisoner',
   'prisioneiro',

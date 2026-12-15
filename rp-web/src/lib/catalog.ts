@@ -43,6 +43,24 @@ async function load() {
   for (const t of [...english, ...portuguese]) {
     searchable.set(t.exercise, `${searchable.get(t.exercise) ?? ''} ${normalize(t.name)}`);
   }
+  // The public library has copies under the same name (entries sent in Portuguese as English):
+  // the lists and the search show one, preferring the exercise with a real English translation
+  const englishNames = new Map(english.map(t => [t.exercise, normalize(t.name)]));
+  const kept = new Map<string, number>();
+  for (const [id, name] of names) {
+    const key = normalize(name).trim();
+    const other = kept.get(key);
+    const translated = (exercise: number) => englishNames.has(exercise) && englishNames.get(exercise) !== key;
+    if (other === undefined || (translated(id) && !translated(other)) || (translated(id) === translated(other) && id < other)) {
+      kept.set(key, id);
+    }
+  }
+  const shown = new Set(kept.values());
+  for (const id of [...searchable.keys()]) {
+    if (!shown.has(id)) {
+      searchable.delete(id);
+    }
+  }
   cache = { at: Date.now(), names, searchable };
   return cache;
 }
