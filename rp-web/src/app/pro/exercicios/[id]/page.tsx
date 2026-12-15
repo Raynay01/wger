@@ -2,10 +2,12 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { ErrorFromQuery } from '@/components/ErrorFromQuery';
+import { ExerciseDemo } from '@/components/ExerciseDemo';
 import { TeamVideoPlayer } from '@/components/TeamVideoPlayer';
 import { Button, Card, Notice } from '@/components/ui';
 import { exerciseNames } from '@/lib/catalog';
 import { professionalContext } from '@/lib/roles';
+import { exerciseSteps, freeMedia } from '@/lib/exerciseMedia';
 import { teamVideos } from '@/lib/teamVideos';
 import { userZone } from '@/lib/userZone';
 import { formatDateTime } from '@/lib/zone';
@@ -27,12 +29,21 @@ export default async function ExercisePage({
   if (!Number.isInteger(exerciseId) || exerciseId <= 0) {
     notFound();
   }
-  const [names, videos, { organizations }, zone] = await Promise.all([exerciseNames(), teamVideos([exerciseId]), professionalContext(), userZone()]);
+  const [names, videos, { organizations }, zone, free, steps] = await Promise.all([
+    exerciseNames(),
+    teamVideos([exerciseId]),
+    professionalContext(),
+    userZone(),
+    freeMedia(),
+    exerciseSteps(exerciseId),
+  ]);
   const name = names.get(exerciseId);
   if (!name) {
     notFound();
   }
   const video = videos.get(exerciseId);
+  const freeVideo = free.videos.get(exerciseId);
+  const freeImage = free.images.get(exerciseId);
 
   return (
     <div className="flex max-w-2xl flex-col gap-6">
@@ -58,6 +69,22 @@ export default async function ExercisePage({
               Apagar o vídeo
             </Button>
           </form>
+        </Card>
+      )}
+
+      {(freeVideo || freeImage) && (
+        <Card title="Foto e vídeo gratuitos">
+          <p className="text-sm text-gray-600">
+            {video ? 'Os pacientes veem o vídeo da equipe; estes ficam de reserva.' : 'Os pacientes veem estes até a equipe gravar o próprio vídeo.'}
+          </p>
+          {freeVideo && <ExerciseDemo demo={{ kind: 'video', src: freeVideo.src, team: false, credit: freeVideo.credit }} open />}
+          {freeImage && <ExerciseDemo demo={{ kind: 'image', src: freeImage.src, team: false, credit: freeImage.credit }} open />}
+        </Card>
+      )}
+
+      {steps && (
+        <Card title="Como fazer">
+          <p className="whitespace-pre-line text-sm text-gray-700">{steps}</p>
         </Card>
       )}
 

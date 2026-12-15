@@ -138,6 +138,12 @@ an explicit consent, which is recorded (`/api/v2/consent/`).
   benefits, conditions and on/off are edited in the admin (`PlanOption`) or
   with `manage.py intake-team option`. `/comecar` starts with the chosen card
   and its details before the anamnesis of its services.
+* Free demonstrations of the exercises: the installer downloads the photos
+  and videos of wger.de (Creative Commons, shown with their author) and the
+  library, the routine and the patient's day show them when the team has no
+  video of its own. `manage.py import-free-exercise-db` adds the exercises of
+  free-exercise-db (public domain) that the library does not have, without
+  their photos, whose license is unclear.
 * Exercise library with the team's own demonstration videos: professionals
   record a video per exercise from the phone's camera at `/pro/exercicios`
   (`/api/v2/exercise-team-video/`, up to 100 MB, antivirus checked, private

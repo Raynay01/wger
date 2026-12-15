@@ -56,6 +56,13 @@ manageShell(
   `from django.contrib.auth.models import User\nfor u in ${JSON.stringify(Object.values(users))}:\n    User.objects.create_user(u, f'{u}@example.com', '${PASSWORD}', first_name=u.split('_')[0].title())`,
 );
 
+// A free video of the public library (wger.de); before any page caches the library
+manageShell(
+  "from django.core.files.base import ContentFile\nfrom wger.exercises.models import Exercise, ExerciseVideo\n" +
+    "exercise = Exercise.objects.filter(translations__name__icontains='bench press').first()\n" +
+    "video = ExerciseVideo(exercise=exercise, license_author='E2E Autor', size=1, width=1, height=1, duration=1, codec='h264', codec_long='h264')\n" +
+    "video.video.save('supino.mp4', ContentFile(b'\\x00\\x00\\x00\\x18ftypmp42' + bytes(64)))",);
+
 let step = 0;
 function log(message) {
   step += 1;
@@ -604,6 +611,16 @@ try {
   await bruno.getByText('Com vídeo da equipe (1)').waitFor();
   await shot(bruno, '04b-biblioteca');
   log('Bruno gravou o vídeo do exercício na biblioteca, com uma dica de execução');
+
+  // The free video, shown with its credit
+  const freeApi = process.env.KINUTRI_API_URL || 'http://127.0.0.1:8100';
+  const freeVideo = (await (await fetch(`${freeApi}/api/v2/video/?license_author=E2E%20Autor`)).json()).results.at(-1);
+  await bruno.goto(`${WEB}/pro/exercicios/${freeVideo.exercise}`);
+  await bruno.getByText('Foto e vídeo gratuitos').waitFor();
+  await bruno.getByText(/Crédito: E2E Autor/).waitFor();
+  const freeSrc = await bruno.locator('details[open] video').first().getAttribute('src');
+  assert(freeSrc?.startsWith('/media/'), `vídeo gratuito servido pelo site: ${freeSrc}`);
+  log('A biblioteca mostra o vídeo gratuito do wger com o crédito do autor');
 
   // Periodization: two phases, the first with the routine
   await bruno.goto(`${WEB}/pro`);

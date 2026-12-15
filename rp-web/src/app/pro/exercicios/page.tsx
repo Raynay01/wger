@@ -2,13 +2,14 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Badge, Button, Card, Empty, inputClass } from '@/components/ui';
 import { exerciseNames, searchExercises } from '@/lib/catalog';
+import { freeMedia } from '@/lib/exerciseMedia';
 import { teamVideos } from '@/lib/teamVideos';
 
 export const metadata: Metadata = { title: 'Exercícios' };
 
 export default async function ExerciseLibraryPage({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
   const { q = '' } = await searchParams;
-  const [found, videos, names] = await Promise.all([searchExercises(q, 60), teamVideos(), exerciseNames()]);
+  const [found, videos, names, free] = await Promise.all([searchExercises(q, 60), teamVideos(), exerciseNames(), freeMedia()]);
   const recorded = [...videos.values()]
     .map(video => ({
       id: video.exercise,
@@ -22,8 +23,8 @@ export default async function ExerciseLibraryPage({ searchParams }: { searchPara
       <div>
         <h1 className="text-2xl font-bold">Exercícios</h1>
         <p className="text-sm text-gray-600">
-          A biblioteca de exercícios, com os vídeos de demonstração da sua equipe. Um vídeo gravado aqui aparece no treino e na fisioterapia de todos
-          os pacientes que fazem o exercício.
+          A biblioteca de exercícios, com fotos e vídeos gratuitos e os vídeos da sua equipe. Um vídeo gravado aqui substitui o gratuito e aparece
+          no treino e na fisioterapia de todos os pacientes que fazem o exercício.
         </p>
       </div>
 
@@ -52,6 +53,10 @@ export default async function ExerciseLibraryPage({ searchParams }: { searchPara
                     <span className="font-medium">{exercise.name}</span>
                     {videos.has(exercise.id) ? (
                       <Badge tone="neon">Vídeo da equipe</Badge>
+                    ) : free.videos.has(exercise.id) ? (
+                      <Badge>Vídeo gratuito</Badge>
+                    ) : free.images.has(exercise.id) ? (
+                      <Badge tone="gray">Foto</Badge>
                     ) : (
                       <span className="text-sm text-gray-500">Gravar vídeo</span>
                     )}

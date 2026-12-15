@@ -7,7 +7,7 @@ import { Badge, Button, Card, Empty, Field, inputClass } from '@/components/ui';
 import { addDay, addExerciseToDay, deleteDay, deleteSlot } from '@/app/pro/actions';
 import { api } from '@/lib/api';
 import { exerciseNames } from '@/lib/catalog';
-import { teamVideos } from '@/lib/teamVideos';
+import { exerciseDemos } from '@/lib/exerciseDemo';
 import { date, number } from '@/lib/format';
 import type { Paginated, Routine } from '@/lib/types';
 
@@ -64,11 +64,10 @@ export default async function RoutineBuilderPage({
 }) {
   const { rel, id } = await params;
   const { erro } = await searchParams;
-  const [routine, structure, names, videos] = await Promise.all([
+  const [routine, structure, names] = await Promise.all([
     api<Routine>(`routine/${id}/`),
     api<Structure>(`routine/${id}/structure/`),
     exerciseNames(),
-    teamVideos(),
   ]);
   const versions = routine.lineage_id
     ? (await api<Paginated<Routine>>('routine/', { query: { lineage_id: routine.lineage_id, limit: 100 } })).results
@@ -76,6 +75,7 @@ export default async function RoutineBuilderPage({
   const editable = routine.status === 'draft';
   const here = `/pro/pacientes/${rel}/treino/${id}`;
   const days = [...structure.days].sort((a, b) => a.order - b.order);
+  const videos = await exerciseDemos(days.flatMap(day => day.slots.flatMap(slot => slot.entries.map(entry => entry.exercise))));
 
   return (
     <div className="flex flex-col gap-6">
@@ -123,7 +123,9 @@ export default async function RoutineBuilderPage({
                               </Link>
                               {videos.has(entry.exercise) ? (
                                 <span className="ml-2 align-middle">
-                                  <Badge tone="neon">▶ vídeo</Badge>
+                                  <Badge tone={videos.get(entry.exercise)!.team ? 'neon' : 'gray'}>
+                                    {videos.get(entry.exercise)!.kind === 'video' ? '▶ vídeo' : 'foto'}
+                                  </Badge>
                                 </span>
                               ) : null}
                             </p>

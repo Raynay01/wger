@@ -188,6 +188,18 @@ if [ ! -f .dados-base ]; then
     docker compose exec -T web python3 manage.py import-exercise-names-pt
     touch .dados-base
 fi
+# Free photos and videos of the exercises (wger.de, Creative Commons) and the
+# exercises of free-exercise-db (public domain); again on the next update if it failed
+if [ ! -f .midia-exercicios ]; then
+    say "Baixando fotos e vídeos gratuitos dos exercícios (pode levar uns minutos)"
+    if docker compose exec -T web python3 manage.py download-exercise-images >/dev/null \
+        && docker compose exec -T web python3 manage.py download-exercise-videos >/dev/null \
+        && docker compose exec -T web python3 manage.py import-free-exercise-db; then
+        touch .midia-exercicios
+    else
+        echo "Aviso: parte das fotos e vídeos não baixou; a próxima atualização tenta de novo"
+    fi
+fi
 
 say "Pronto"
 cat <<EOF

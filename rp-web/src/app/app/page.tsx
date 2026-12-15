@@ -2,9 +2,9 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Badge, Button, Card, Empty, Meter } from '@/components/ui';
 import { api } from '@/lib/api';
-import { TeamVideoPlayer } from '@/components/TeamVideoPlayer';
+import { ExerciseDemo } from '@/components/ExerciseDemo';
 import { exerciseNames } from '@/lib/catalog';
-import { teamVideos } from '@/lib/teamVideos';
+import { exerciseDemos } from '@/lib/exerciseDemo';
 import { ADHERENCE_LABELS, LOCATION_LABELS, MOMENT_LABELS, number, shiftDate, time, weekday } from '@/lib/format';
 import type { MyDay } from '@/lib/types';
 import { addWater, logPrescribedMeal, recordExercise, setAdherence } from './actions';
@@ -100,7 +100,7 @@ async function TrainingSection({ day }: { day: MyDay }) {
   const workout = training.day?.day;
   const [names, videos] = await Promise.all([
     exerciseNames(),
-    teamVideos(training.day?.slots.flatMap(slot => slot.sets.map(set => set.exercise)) ?? []),
+    exerciseDemos(training.day?.slots.flatMap(slot => slot.sets.map(set => set.exercise)) ?? []),
   ]);
 
   return (
@@ -129,7 +129,7 @@ async function TrainingSection({ day }: { day: MyDay }) {
                         <span className="font-medium">{names.get(set.exercise) ?? `Exercício ${set.exercise}`}</span>
                         <span className="text-sm tabular-nums text-gray-600">{set.text_repr}</span>
                       </div>
-                      {video && <TeamVideoPlayer video={video} />}
+                      {video && <ExerciseDemo demo={video} />}
                     </div>
                   );
                 })}
@@ -242,7 +242,7 @@ function NutritionSection({ day }: { day: MyDay }) {
 
 async function PhysioSection({ day }: { day: MyDay }) {
   const physio = day.physio!;
-  const videos = await teamVideos(physio.protocols.flatMap(protocol => protocol.exercises.map(exercise => exercise.exercise)));
+  const videos = await exerciseDemos(physio.protocols.flatMap(protocol => protocol.exercises.map(exercise => exercise.exercise)));
   if (physio.protocols.length === 0) {
     return (
       <Card title="Fisioterapia">
@@ -275,7 +275,7 @@ async function PhysioSection({ day }: { day: MyDay }) {
                   <p className="text-xs text-gray-500">{LOCATION_LABELS[exercise.location]}</p>
                   {exercise.instructions && <p className="mt-1 text-sm text-gray-700">{exercise.instructions}</p>}
                   <div className="mt-2 flex flex-wrap items-center gap-2">
-                    {exercise.exercise !== null && videos.has(exercise.exercise) && <TeamVideoPlayer video={videos.get(exercise.exercise)!} />}
+                    {exercise.exercise !== null && videos.has(exercise.exercise) && <ExerciseDemo demo={videos.get(exercise.exercise)!} />}
                     {exercise.video_url && (
                       <a href={exercise.video_url} target="_blank" rel="noreferrer" className="text-sm font-semibold text-navy-700 underline">
                         Ver vídeo

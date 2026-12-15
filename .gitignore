@@ -104,6 +104,7 @@ extras/docker/almova/backups/
 
 # Marker of instalar.sh: the base data was loaded
 extras/docker/almova/.dados-base
+extras/docker/almova/.midia-exercicios
 
 # The Android app published on /baixar (publicar-apk.sh)
 extras/docker/almova/download/
