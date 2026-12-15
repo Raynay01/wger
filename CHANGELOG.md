@@ -11,7 +11,8 @@ Progression requirements can now reference the top of the prescribed range via t
 ### Professionals, patients and multidisciplinary follow-up (RP Performance)
 Trainers, physiotherapists and nutritionists work in organizations
 (`/api/v2/organization/`, `/api/v2/membership/`) and register their council
-number (`/api/v2/professional-registration/`, CREF, CREFITO or CRN). They invite
+number (`/api/v2/professional-registration/`, CREF, CREFITO or CRN; the number
+and state are optional in training and nutrition, a CREFITO number is required). They invite
 patients per discipline (`/api/v2/care-relationship/`); the patient accepts with
 an explicit consent, which is recorded (`/api/v2/consent/`).
 

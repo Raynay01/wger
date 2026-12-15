@@ -58,11 +58,12 @@ class ProfessionalRegistration(models.Model):
 
     council = models.CharField(verbose_name=_('Council'), max_length=10)
 
-    number = models.CharField(verbose_name=_('Registration number'), max_length=30)
+    number = models.CharField(verbose_name=_('Registration number'), max_length=30, blank=True)
 
     region = models.CharField(
         verbose_name=_('State'),
         max_length=2,
+        blank=True,
         help_text=_('Two letter code of the state, e.g. SP'),
     )
 
@@ -77,6 +78,8 @@ class ProfessionalRegistration(models.Model):
     created = models.DateTimeField(auto_now_add=True)
 
     def __str__(self):
+        if not self.number:
+            return self.council
         return f'{self.council} {self.number}/{self.region}'
 
     def get_owner_object(self):

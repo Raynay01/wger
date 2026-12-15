@@ -32,7 +32,7 @@ export default async function PrivacyPolicyPage() {
         <List>
           <li>
             <strong>Conta:</strong> nome, e-mail e, se você entrar com o Google, o identificador da conta Google. Para
-            profissionais, também a profissão e o registro no conselho.
+            profissionais, também a profissão e, quando informado, o registro no conselho.
           </li>
           <li>
             <strong>Saúde e treino:</strong> anamnese, avaliações, medidas, peso, fotos de progresso, treinos com cargas e

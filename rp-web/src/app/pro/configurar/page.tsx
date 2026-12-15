@@ -69,7 +69,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
             {registrations.map(r => (
               <li key={r.id} className="flex flex-wrap items-center justify-between gap-2">
                 <span>
-                  <strong>{PROFESSION_LABELS[r.discipline]}</strong> · {r.council} {r.number}/{r.region}
+                  <strong>{PROFESSION_LABELS[r.discipline]}</strong> · {r.number ? `${r.council} ${r.number}/${r.region}` : `${r.council} não informado`}
                 </span>
                 <Badge tone={r.status === 'verified' ? 'neon' : r.status === 'rejected' ? 'red' : 'amber'}>{STATUS_LABELS[r.status]}</Badge>
               </li>
@@ -88,11 +88,12 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
                 ))}
               </select>
             </Field>
-            <Field label="Número do registro">
-              <input name="number" required maxLength={30} className={inputClass} />
+            <Field label="Número do registro (opcional em Treino e Nutrição)">
+              <input name="number" maxLength={30} className={inputClass} />
             </Field>
-            <Field label="Estado">
-              <select name="region" className={inputClass} defaultValue="SP">
+            <Field label="Estado do registro">
+              <select name="region" className={inputClass} defaultValue="">
+                <option value="">—</option>
                 {STATES.map(s => (
                   <option key={s}>{s}</option>
                 ))}
@@ -104,8 +105,9 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
           </form>
         )}
         <p className="mt-3 text-xs text-gray-500">
-          O registro é conferido pela equipe da plataforma. Só é possível prescrever na profissão registrada (por exemplo, dietas
-          apenas com CRN).
+          Só é possível prescrever na profissão cadastrada (por exemplo, dietas apenas em Nutrição). Em Treino (CREF) e Nutrição
+          (CRN) o número é opcional; na Fisioterapia, o número do CREFITO é obrigatório. Quando informado, o registro é
+          conferido pela equipe da plataforma.
         </p>
       </Card>
     </div>

@@ -67,7 +67,7 @@ export default async function ProfessionalHome({ searchParams }: { searchParams:
 
       {!ready && (
         <Notice>
-          Para acompanhar pacientes, crie a sua organização e informe o seu registro no conselho.{' '}
+          Para acompanhar pacientes, crie a sua organização e informe a sua profissão.{' '}
           <Link href="/pro/configurar" className="font-semibold underline">
             Configurar agora
           </Link>

@@ -276,17 +276,19 @@ try {
   await bruno.getByLabel('Nome (seu nome profissional ou da clínica)').fill('Bruno Nutrição e Treino');
   await bruno.getByRole('button', { name: 'Criar organização' }).click();
   await bruno.getByText('Bruno Nutrição e Treino').waitFor();
-  for (const [discipline, number, shown] of [
-    ['nutrition', '12345', 'CRN 12345/SP'],
-    ['training', '67890-G', 'CREF 67890-G/SP'],
+  // The CREF number is optional: Bruno leaves it out
+  for (const [discipline, number, region, shown] of [
+    ['nutrition', '12345', 'SP', 'CRN 12345/SP'],
+    ['training', '', '', 'CREF não informado'],
   ]) {
     await bruno.locator('select[name=discipline]').selectOption(discipline);
     await bruno.getByLabel('Número do registro').fill(number);
+    await bruno.locator('select[name=region]').selectOption(region);
     await bruno.getByRole('button', { name: 'Adicionar' }).click();
     await bruno.getByText(shown).waitFor();
   }
   await shot(bruno, '01-configuracoes');
-  log('Bruno criou a organização e registrou CRN e CREF');
+  log('Bruno criou a organização e registrou o CRN e o CREF sem número');
 
   // A professional account sees no patient data before two-step verification
   await bruno.goto(`${WEB}/pro`);
@@ -306,7 +308,12 @@ try {
   await carla.getByRole('button', { name: 'Criar organização' }).click();
   await carla.getByText('Clínica Carla Fisio').waitFor();
   await carla.locator('select[name=discipline]').selectOption('physio');
+  await carla.locator('select[name=region]').selectOption('SP');
+  await carla.getByRole('button', { name: 'Adicionar' }).click();
+  await carla.waitForURL(/erro=/);
+  await carla.locator('select[name=discipline]').selectOption('physio');
   await carla.getByLabel('Número do registro').fill('55555-F');
+  await carla.locator('select[name=region]').selectOption('SP');
   await carla.getByRole('button', { name: 'Adicionar' }).click();
   await carla.getByText('CREFITO 55555-F/SP').waitFor();
   await enableMfa(carla, 'carla');

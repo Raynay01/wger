@@ -108,15 +108,22 @@ class MembershipSerializer(serializers.ModelSerializer):
         return data
 
 
+# The registration number is optional in training (CREF) and nutrition (CRN)
+NUMBER_REQUIRED = {Discipline.PHYSIO}
+
+
 class ProfessionalRegistrationSerializer(serializers.ModelSerializer):
     class Meta:
         model = ProfessionalRegistration
         fields = ['id', 'discipline', 'council', 'number', 'region', 'status', 'verified_at']
         read_only_fields = ['council', 'status', 'verified_at']
 
+    def validate_number(self, value):
+        return value.strip()
+
     def validate_region(self, value):
         value = value.upper()
-        if len(value) != 2 or not value.isalpha():
+        if value and (len(value) != 2 or not value.isalpha()):
             raise serializers.ValidationError(_('Use the two letter code of the state.'))
         return value
 
@@ -134,6 +141,12 @@ class ProfessionalRegistrationSerializer(serializers.ModelSerializer):
             raise serializers.ValidationError(
                 {'discipline': _('You already have a registration for this discipline.')}
             )
+        number = data.get('number', getattr(self.instance, 'number', ''))
+        region = data.get('region', getattr(self.instance, 'region', ''))
+        if not number and discipline in NUMBER_REQUIRED:
+            raise serializers.ValidationError({'number': _('This field is required.')})
+        if number and not region:
+            raise serializers.ValidationError({'region': _('This field is required.')})
         data['council'] = COUNCIL_BY_DISCIPLINE[discipline]
         return data
 
