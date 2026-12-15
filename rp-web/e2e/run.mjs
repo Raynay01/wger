@@ -582,6 +582,29 @@ try {
   await bruno.getByRole('button', { name: 'Criar nova versão para editar' }).waitFor();
   log('Bruno montou e publicou o treino (dia, exercício com carga, RPE e cadência)');
 
+  // Team video of the exercise, recorded from the library
+  await bruno.locator('a[href^="/pro/exercicios/"]').first().click();
+  await bruno.waitForURL(/\/pro\/exercicios\/\d+$/);
+  const exerciseUrl = bruno.url();
+  assert(await bruno.getByRole('button', { name: '🎥 Gravar vídeo', exact: true }).isVisible(), 'botão de gravar');
+  assert((await bruno.getByLabel('Gravar vídeo com a câmera').getAttribute('capture')) === 'environment', 'abre a câmera traseira');
+  const teamMp4 = Buffer.concat([Buffer.from([0, 0, 0, 0x18]), Buffer.from('ftypmp42'), Buffer.alloc(4096, 3)]);
+  await bruno.getByLabel('Escolher vídeo da galeria').setInputFiles({ name: 'agachamento-equipe.mp4', mimeType: 'video/mp4', buffer: teamMp4 });
+  await bruno.getByLabel(/Dica de execução/).fill('Joelhos na direção dos pés');
+  await bruno.getByRole('button', { name: 'Salvar vídeo' }).click();
+  await bruno.getByText(/Vídeo salvo/).waitFor();
+  await bruno.getByText('Joelhos na direção dos pés').waitFor();
+  await bruno.setViewportSize({ width: 390, height: 844 });
+  await bruno.getByLabel('Escolher vídeo da galeria').setInputFiles({ name: 'novo.mp4', mimeType: 'video/mp4', buffer: teamMp4 });
+  await bruno.getByRole('button', { name: 'Salvar vídeo' }).waitFor();
+  await shot(bruno, '04c-gravar-video-celular');
+  await bruno.getByRole('button', { name: 'Descartar' }).click();
+  await bruno.setViewportSize({ width: 1280, height: 900 });
+  await bruno.goto(`${WEB}/pro/exercicios`);
+  await bruno.getByText('Com vídeo da equipe (1)').waitFor();
+  await shot(bruno, '04b-biblioteca');
+  log('Bruno gravou o vídeo do exercício na biblioteca, com uma dica de execução');
+
   // Periodization: two phases, the first with the routine
   await bruno.goto(`${WEB}/pro`);
   await bruno.getByRole('link', { name: /Ana Treino · desde/ }).first().click();
@@ -631,6 +654,13 @@ try {
   assert(await ana.getByRole('tab', { name: 'Treino + alimentação' }).isVisible(), 'visão combinada');
   assert(await ana.getByText('Treino · Força').isVisible(), 'treino do dia');
   assert(await ana.getByText('Isometria de quadríceps').isVisible(), 'exercício de fisioterapia');
+  await ana.getByText('Ver vídeo da equipe').first().click();
+  const teamVideoSrc = await ana.locator('details[open] video').first().getAttribute('src');
+  const teamVideoStatus = await ana.evaluate(async src => (await fetch(src, { headers: { Range: 'bytes=0-15' } })).status, teamVideoSrc);
+  assert(teamVideoStatus === 206, `a paciente assiste ao vídeo da equipe: ${teamVideoStatus}`);
+  await ana.getByText('Joelhos na direção dos pés').waitFor();
+  const otherTeam = await carla.evaluate(async src => (await fetch(src)).status, teamVideoSrc);
+  assert(otherTeam === 404, `outra equipe não vê o vídeo: ${otherTeam}`);
   await ana.getByText('3 × colher de arroz (de servir) (135 g) · Arroz, tipo 1, cozido').waitFor();
   await ana.getByRole('button', { name: 'Segui', exact: true }).click();
   await ana.getByText('Segui', { exact: true }).waitFor();

@@ -23,6 +23,7 @@ export default async function ProfessionalLayout({ children }: { children: React
         { href: '/pro/mensagens', label: 'Mensagens', badge: Object.values(unread).reduce((a, b) => a + b, 0) },
         { href: '/pro/videos', label: 'Vídeos', badge: videos.count, badgeLabel: 'para revisar' },
         { href: '/pro/pacientes/novo', label: 'Convidar' },
+        { href: '/pro/exercicios', label: 'Exercícios' },
         { href: '/pro/alimentos', label: 'Alimentos' },
         { href: '/pro/alertas', label: 'Alertas de dor' },
         { href: '/pro/triagem', label: 'Anamneses' },

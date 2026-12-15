@@ -2,7 +2,9 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Badge, Button, Card, Empty, Meter } from '@/components/ui';
 import { api } from '@/lib/api';
+import { TeamVideoPlayer } from '@/components/TeamVideoPlayer';
 import { exerciseNames } from '@/lib/catalog';
+import { teamVideos } from '@/lib/teamVideos';
 import { ADHERENCE_LABELS, LOCATION_LABELS, MOMENT_LABELS, number, shiftDate, time, weekday } from '@/lib/format';
 import type { MyDay } from '@/lib/types';
 import { addWater, logPrescribedMeal, recordExercise, setAdherence } from './actions';
@@ -95,8 +97,11 @@ async function TrainingSection({ day }: { day: MyDay }) {
       </Card>
     );
   }
-  const names = await exerciseNames();
   const workout = training.day?.day;
+  const [names, videos] = await Promise.all([
+    exerciseNames(),
+    teamVideos(training.day?.slots.flatMap(slot => slot.sets.map(set => set.exercise)) ?? []),
+  ]);
 
   return (
     <Card
@@ -116,12 +121,18 @@ async function TrainingSection({ day }: { day: MyDay }) {
           <ol className="flex flex-col divide-y divide-navy-100">
             {training.day!.slots.map((slot, index) => (
               <li key={index} className="py-3">
-                {slot.sets.map((set, i) => (
-                  <div key={i} className="flex flex-wrap items-baseline justify-between gap-2">
-                    <span className="font-medium">{names.get(set.exercise) ?? `Exercício ${set.exercise}`}</span>
-                    <span className="text-sm tabular-nums text-gray-600">{set.text_repr}</span>
-                  </div>
-                ))}
+                {slot.sets.map((set, i) => {
+                  const video = videos.get(set.exercise);
+                  return (
+                    <div key={i}>
+                      <div className="flex flex-wrap items-baseline justify-between gap-2">
+                        <span className="font-medium">{names.get(set.exercise) ?? `Exercício ${set.exercise}`}</span>
+                        <span className="text-sm tabular-nums text-gray-600">{set.text_repr}</span>
+                      </div>
+                      {video && <TeamVideoPlayer video={video} />}
+                    </div>
+                  );
+                })}
                 {slot.comment && <p className="mt-1 text-xs text-gray-500">{slot.comment}</p>}
               </li>
             ))}
@@ -229,8 +240,9 @@ function NutritionSection({ day }: { day: MyDay }) {
   );
 }
 
-function PhysioSection({ day }: { day: MyDay }) {
+async function PhysioSection({ day }: { day: MyDay }) {
   const physio = day.physio!;
+  const videos = await teamVideos(physio.protocols.flatMap(protocol => protocol.exercises.map(exercise => exercise.exercise)));
   if (physio.protocols.length === 0) {
     return (
       <Card title="Fisioterapia">
@@ -263,6 +275,7 @@ function PhysioSection({ day }: { day: MyDay }) {
                   <p className="text-xs text-gray-500">{LOCATION_LABELS[exercise.location]}</p>
                   {exercise.instructions && <p className="mt-1 text-sm text-gray-700">{exercise.instructions}</p>}
                   <div className="mt-2 flex flex-wrap items-center gap-2">
+                    {exercise.exercise !== null && videos.has(exercise.exercise) && <TeamVideoPlayer video={videos.get(exercise.exercise)!} />}
                     {exercise.video_url && (
                       <a href={exercise.video_url} target="_blank" rel="noreferrer" className="text-sm font-semibold text-navy-700 underline">
                         Ver vídeo

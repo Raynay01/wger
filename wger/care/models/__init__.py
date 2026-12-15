@@ -24,6 +24,7 @@ from .data_request import (
     DataRequestKind,
     DataRequestStatus,
 )
+from .exercise_video import TeamExerciseVideo
 from .grant import (
     AccessGrant,
     ConsentKind,

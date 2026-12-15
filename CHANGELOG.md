@@ -138,6 +138,12 @@ an explicit consent, which is recorded (`/api/v2/consent/`).
   benefits, conditions and on/off are edited in the admin (`PlanOption`) or
   with `manage.py intake-team option`. `/comecar` starts with the chosen card
   and its details before the anamnesis of its services.
+* Exercise library with the team's own demonstration videos: professionals
+  record a video per exercise from the phone's camera at `/pro/exercicios`
+  (`/api/v2/exercise-team-video/`, up to 100 MB, antivirus checked, private
+  file served with range requests). The video shows in the patient's day for
+  training and physiotherapy exercises, to the patients of the organization
+  only. nginx accepts uploads up to 110 MB.
 * Invitations by WhatsApp: `invited_email` of `/api/v2/care-relationship/` is
   optional, an invitation without it is accepted only with the token of its
   link. On the site, "Mandar pelo WhatsApp" creates the invitation and opens

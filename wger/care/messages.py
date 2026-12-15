@@ -121,13 +121,18 @@ def classify_attachment(upload) -> str:
         upload.name = f'image.{image_format}'
         return AttachmentKind.IMAGE
 
+    validate_video(upload)
+    return AttachmentKind.VIDEO
+
+
+def validate_video(upload, max_mb: int = MAX_VIDEO_MB) -> None:
+    """Extension, size, file signature and virus scan of a video"""
     FileExtensionValidator(VIDEO_EXTENSIONS)(upload)
-    if upload.size > 1024 * 1024 * MAX_VIDEO_MB:
-        raise ValidationError(_('Maximum file size is %(size)sMB.') % {'size': MAX_VIDEO_MB})
+    if upload.size > 1024 * 1024 * max_mb:
+        raise ValidationError(_('Maximum file size is %(size)sMB.') % {'size': max_mb})
     if not has_video_signature(upload):
         raise ValidationError(_('File is not a valid video'))
     scan_upload(upload)
-    return AttachmentKind.VIDEO
 
 
 def mark_read(user: User, relationship: CareRelationship) -> int:

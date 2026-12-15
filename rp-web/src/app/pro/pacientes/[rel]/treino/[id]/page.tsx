@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import type { Metadata } from 'next';
 import { ErrorFromQuery } from '@/components/ErrorFromQuery';
 import { PrescriptionHeader } from '@/components/PrescriptionHeader';
@@ -6,6 +7,7 @@ import { Badge, Button, Card, Empty, Field, inputClass } from '@/components/ui';
 import { addDay, addExerciseToDay, deleteDay, deleteSlot } from '@/app/pro/actions';
 import { api } from '@/lib/api';
 import { exerciseNames } from '@/lib/catalog';
+import { teamVideos } from '@/lib/teamVideos';
 import { date, number } from '@/lib/format';
 import type { Paginated, Routine } from '@/lib/types';
 
@@ -62,10 +64,11 @@ export default async function RoutineBuilderPage({
 }) {
   const { rel, id } = await params;
   const { erro } = await searchParams;
-  const [routine, structure, names] = await Promise.all([
+  const [routine, structure, names, videos] = await Promise.all([
     api<Routine>(`routine/${id}/`),
     api<Structure>(`routine/${id}/structure/`),
     exerciseNames(),
+    teamVideos(),
   ]);
   const versions = routine.lineage_id
     ? (await api<Paginated<Routine>>('routine/', { query: { lineage_id: routine.lineage_id, limit: 100 } })).results
@@ -114,7 +117,16 @@ export default async function RoutineBuilderPage({
                       slot.entries.map(entry => (
                         <li key={entry.id} className="flex items-start justify-between gap-2 py-2">
                           <div>
-                            <p className="font-medium">{names.get(entry.exercise) ?? `Exercício ${entry.exercise}`}</p>
+                            <p className="font-medium">
+                              <Link href={`/pro/exercicios/${entry.exercise}`} className="hover:underline">
+                                {names.get(entry.exercise) ?? `Exercício ${entry.exercise}`}
+                              </Link>
+                              {videos.has(entry.exercise) ? (
+                                <span className="ml-2 align-middle">
+                                  <Badge tone="neon">▶ vídeo</Badge>
+                                </span>
+                              ) : null}
+                            </p>
                             <p className="text-sm text-gray-600">{describe(entry) || 'Sem dosagem definida'}</p>
                             {entry.comment && <p className="text-xs text-gray-500">{entry.comment}</p>}
                           </div>

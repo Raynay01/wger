@@ -655,3 +655,11 @@ export async function reviewVideo(formData: FormData) {
   );
   redirect(back(formData));
 }
+
+// Team videos of the exercise library
+
+export async function deleteTeamVideo(formData: FormData) {
+  await attempt(formData, () => api(`exercise-team-video/${text(formData, 'id')}/`, { method: 'DELETE' }));
+  revalidatePath('/pro/exercicios', 'layout');
+  redirect(back(formData));
+}

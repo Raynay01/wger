@@ -187,6 +187,7 @@ export type MyDay = {
       exercises: {
         id: string;
         name: string;
+        exercise: number | null;
         sets: number | null;
         repetitions: number | null;
         duration_seconds: number | null;
