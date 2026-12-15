@@ -47,14 +47,16 @@ export default async function ExerciseLibraryPage({
   const askedByTerm = rehabGroupsAskedBy(normalizeName(q.trim())).length > 0;
   const tab = TABS.find(t => t.key === (askedByTerm ? 'fisioterapia' : chosenGroup));
   const region = Number(regiao) || undefined;
-  const [found, videos, names, free, tabList, { organizations }, categories] = await Promise.all([
+  const categories = await api<{ results: { id: number; name: string }[] }>('exercisecategory/', { query: { limit: 50 } }).then(page => page.results);
+  // Cardio (running, rowing, cycling) is not strength training
+  const cardio = categories.find(category => category.name === 'Cardio')?.id;
+  const [found, videos, names, free, tabList, { organizations }] = await Promise.all([
     searchExercises(q, 60),
     teamVideos(),
     exerciseNames(),
     freeMedia(),
-    !tab ? Promise.resolve([]) : tab.key === 'musculacao' ? strengthExercises(region) : rehabExercises(tab.groups),
+    !tab ? Promise.resolve([]) : tab.key === 'musculacao' ? strengthExercises(region, cardio) : rehabExercises(tab.groups),
     professionalContext(),
-    api<{ results: { id: number; name: string }[] }>('exercisecategory/', { query: { limit: 50 } }).then(page => page.results),
   ]);
   const thumbOf = (id: number) => {
     const own = videos.get(id);

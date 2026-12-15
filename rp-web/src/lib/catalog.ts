@@ -114,14 +114,14 @@ async function exerciseCategories(): Promise<Map<number, number>> {
 }
 
 /** Strength exercises (not stretching, mobility or foam rolling), of one body region or all */
-export async function strengthExercises(category?: number): Promise<{ id: number; name: string }[]> {
+export async function strengthExercises(category?: number, skipCategory?: number): Promise<{ id: number; name: string }[]> {
   const [{ names, searchable }, categories] = await Promise.all([load(), exerciseCategories()]);
   const out: { id: number; name: string }[] = [];
   for (const [id, text] of searchable) {
     if (rehabGroupsOf(text).some(group => NOT_STRENGTH_GROUPS.includes(group))) {
       continue;
     }
-    if (category && categories.get(id) !== category) {
+    if ((category && categories.get(id) !== category) || (skipCategory && categories.get(id) === skipCategory)) {
       continue;
     }
     out.push({ id, name: names.get(id) ?? '' });
