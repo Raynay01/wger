@@ -689,15 +689,16 @@ try {
   await bruno.getByRole('link', { name: newExercise }).waitFor();
   log('Ao digitar, os exercícios aparecem embaixo do campo com o vídeo rodando; a busca mostra a miniatura de cada exercício; a equipe cadastra um exercício que falta (nome repetido é recusado) e ele aparece na busca');
 
-  // Tabs: strength training by region, physiotherapy, stretching and mobility apart
+  // Tabs: strength training by region, physiotherapy, activation and stability, stretching and mobility
   await bruno.goto(`${WEB}/pro/exercicios`);
-  await bruno.getByRole('link', { name: 'Alongamento', exact: true }).click();
+  await bruno.getByRole('link', { name: 'Alongamento e mobilidade', exact: true }).click();
   await bruno.waitForURL(/grupo=alongamento/);
   await bruno.getByText('Alongamento de posteriores da coxa').waitFor();
-  await bruno.getByRole('link', { name: 'Mobilidade', exact: true }).click();
   await bruno.getByText('Mobilidade de tornozelo: círculos').waitFor();
-  assert(!(await bruno.getByText('Alongamento de posteriores da coxa').isVisible()), 'mobilidade sem os alongamentos');
   await shot(bruno, '04d-biblioteca-mobilidade');
+  await bruno.getByRole('link', { name: 'Ativação e estabilidade', exact: true }).click();
+  await bruno.getByText(/^Ativação e estabilidade \(\d+\)$/).waitFor();
+  assert(!(await bruno.getByText('Mobilidade de tornozelo: círculos').isVisible()), 'estabilidade sem a mobilidade');
   await bruno.getByRole('link', { name: 'Fisioterapia', exact: true }).click();
   await bruno.getByRole('link', { name: /Liberação miofascial com rolo: quadríceps/ }).waitFor();
   assert(!(await bruno.getByText('Mobilidade de tornozelo: círculos').isVisible()), 'fisioterapia sem a mobilidade');
@@ -709,7 +710,7 @@ try {
   await bruno.getByRole('navigation', { name: 'Regiões' }).getByRole('link', { name: 'Pernas', exact: true }).click();
   await bruno.waitForURL(/regiao=\d+/);
   await shot(bruno, '04e-biblioteca-musculacao');
-  log('A biblioteca tem abas de musculação (por região), fisioterapia, alongamento e mobilidade; a busca "fisioterapia" abre a fisioterapia');
+  log('A biblioteca tem abas de musculação (por região), fisioterapia, ativação e estabilidade, e alongamento e mobilidade; a busca "fisioterapia" abre a fisioterapia');
 
   // Periodization: two phases, the first with the routine
   await bruno.goto(`${WEB}/pro`);

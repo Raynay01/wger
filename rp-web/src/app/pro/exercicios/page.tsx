@@ -7,7 +7,7 @@ import { Badge, Button, Card, Empty, Field, inputClass } from '@/components/ui';
 import { api } from '@/lib/api';
 import { exerciseNames, rehabExercises, searchExercises, strengthExercises } from '@/lib/catalog';
 import { freeMedia } from '@/lib/exerciseMedia';
-import { normalizeName, PHYSIO_GROUPS, REHAB_GROUPS, rehabGroupsAskedBy, type RehabGroup } from '@/lib/rehabGroups';
+import { normalizeName, rehabGroupsAskedBy, type RehabGroup } from '@/lib/rehabGroups';
 import { professionalContext } from '@/lib/roles';
 import { teamVideos } from '@/lib/teamVideos';
 import { createTeamExercise } from '../actions';
@@ -25,12 +25,12 @@ const CATEGORY_NAMES: Record<string, string> = {
 
 export const metadata: Metadata = { title: 'Exercícios' };
 
-/** Tabs of the library: strength training, physiotherapy, stretching and mobility */
+/** Tabs of the library */
 const TABS: { key: string; label: string; groups: RehabGroup[] }[] = [
   { key: 'musculacao', label: 'Musculação', groups: [] },
-  { key: 'fisioterapia', label: 'Fisioterapia', groups: PHYSIO_GROUPS },
-  { key: 'alongamento', label: 'Alongamento', groups: ['alongamento'] },
-  { key: 'mobilidade', label: 'Mobilidade', groups: ['mobilidade'] },
+  { key: 'fisioterapia', label: 'Fisioterapia', groups: ['liberacao'] },
+  { key: 'estabilidade', label: 'Ativação e estabilidade', groups: ['estabilidade'] },
+  { key: 'alongamento', label: 'Alongamento e mobilidade', groups: ['alongamento', 'mobilidade'] },
 ];
 
 const STRENGTH_SHOWN = 80;
@@ -38,20 +38,21 @@ const STRENGTH_SHOWN = 80;
 export default async function ExerciseLibraryPage({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string; grupo?: string; regiao?: string; sub?: string; erro?: string }>;
+  searchParams: Promise<{ q?: string; grupo?: string; regiao?: string; erro?: string }>;
 }) {
-  const { q = '', grupo: chosenGroup, regiao, sub, erro } = await searchParams;
+  const { q = '', grupo, regiao, erro } = await searchParams;
+  // Old links to the mobility group open the joined tab
+  const chosenGroup = grupo === 'mobilidade' ? 'alongamento' : grupo;
   // Searching "fisioterapia" or "reabilitação" opens the physiotherapy tab
   const askedByTerm = rehabGroupsAskedBy(normalizeName(q.trim())).length > 0;
   const tab = TABS.find(t => t.key === (askedByTerm ? 'fisioterapia' : chosenGroup));
   const region = Number(regiao) || undefined;
-  const physioSub = tab?.key === 'fisioterapia' ? PHYSIO_GROUPS.find(group => group === sub) : undefined;
   const [found, videos, names, free, tabList, { organizations }, categories] = await Promise.all([
     searchExercises(q, 60),
     teamVideos(),
     exerciseNames(),
     freeMedia(),
-    !tab ? Promise.resolve([]) : tab.key === 'musculacao' ? strengthExercises(region) : rehabExercises(physioSub ? [physioSub] : tab.groups),
+    !tab ? Promise.resolve([]) : tab.key === 'musculacao' ? strengthExercises(region) : rehabExercises(tab.groups),
     professionalContext(),
     api<{ results: { id: number; name: string }[] }>('exercisecategory/', { query: { limit: 50 } }).then(page => page.results),
   ]);
@@ -131,21 +132,8 @@ export default async function ExerciseLibraryPage({
         </nav>
       )}
 
-      {tab?.key === 'fisioterapia' && (
-        <nav aria-label="Fisioterapia" className="flex flex-wrap gap-2">
-          <Link href="/pro/exercicios?grupo=fisioterapia" className={chip(!physioSub)}>
-            Todos
-          </Link>
-          {REHAB_GROUPS.filter(group => PHYSIO_GROUPS.includes(group.key)).map(group => (
-            <Link key={group.key} href={`/pro/exercicios?grupo=fisioterapia&sub=${group.key}`} className={chip(physioSub === group.key)}>
-              {group.label}
-            </Link>
-          ))}
-        </nav>
-      )}
-
       {tab && (
-        <Card title={`${tab.label}${physioSub ? `: ${REHAB_GROUPS.find(g => g.key === physioSub)?.label}` : ''} (${tabList.length})`}>
+        <Card title={`${tab.label} (${tabList.length})`}>
           {tabList.length === 0 ? (
             <Empty title="Nenhum exercício aqui">Busque pelo nome ou cadastre o exercício da sua equipe abaixo.</Empty>
           ) : (
