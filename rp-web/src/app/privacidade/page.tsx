@@ -39,6 +39,10 @@ export default async function PrivacyPolicyPage() {
             repetições, exercícios de fisioterapia, registros de dor, plano alimentar, diário alimentar e água.
           </li>
           <li>
+            <strong>Pagamentos:</strong> o plano, o valor, a forma de pagamento (Pix ou cartão), a data e se foi aprovado.
+            Nunca o número do cartão.
+          </li>
+          <li>
             <strong>Comunicação e agenda:</strong> mensagens com os profissionais, com fotos e vídeos anexados, e os
             atendimentos marcados.
           </li>
@@ -87,6 +91,12 @@ export default async function PrivacyPolicyPage() {
             <strong>Prestadores de serviço</strong> que tratam os dados em nosso nome e sob contrato: hospedagem dos
             servidores, envio de e-mails, Google (login com a conta Google) e Firebase, do Google (avisos no celular). O
             texto dos avisos não contém dados de saúde: ele só diz que há algo novo e pede para abrir o app.
+          </li>
+          <li>
+            <strong>Mercado Pago</strong>, quando você paga um plano: o pagamento (Pix ou cartão) é feito na página do
+            Mercado Pago, que recebe o valor, o nome do plano e o seu e-mail. Os dados do cartão ficam só com o Mercado
+            Pago; guardamos apenas o valor, a forma de pagamento e se ele foi aprovado. Nenhuma resposta da anamnese é
+            enviada.
           </li>
           <li>Autoridades, quando a lei ou uma ordem judicial exigir.</li>
         </List>

@@ -138,6 +138,18 @@ an explicit consent, which is recorded (`/api/v2/consent/`).
   benefits, conditions and on/off are edited in the admin (`PlanOption`) or
   with `manage.py intake-team option`. `/comecar` starts with the chosen card
   and its details before the anamnesis of its services.
+* Payment of the plans through Mercado Pago Checkout Pro (Pix and card), off
+  until `MERCADOPAGO_ACCESS_TOKEN` and `MERCADOPAGO_WEBHOOK_SECRET` are set.
+  `POST /api/v2/payment/` starts a checkout at the server's price of the
+  services and answers the address of Mercado Pago's page;
+  `GET /api/v2/payment/` lists the person's payments and
+  `POST /api/v2/payment/{id}/check/` reads the status back on the return.
+  Mercado Pago's notices go to `/api/v2/payment-notice/`: only signed ones are
+  accepted, the status is read from Mercado Pago and the amount must match.
+  The team gets an e-mail for an approved payment. With warning signs in the
+  intake of the service, the team talks to the person before any payment.
+  `/api/v2/intake-offer/` tells whether payments are on (`payments`). Card
+  data never reach the server.
 * The ALMOVA mobile app logs in with the account of the web app, also for
   accounts created with Google that have no password: the app opens
   `/user/app-auth/` of the web app, which after the login there asks the user to

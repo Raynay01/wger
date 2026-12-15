@@ -3,10 +3,14 @@
 // Needs: Django on KINUTRI_API_URL (local_dev settings, sample fixtures loaded),
 // the web app on KINUTRI_WEB_URL with KINUTRI_DEV_LOGIN=1, and Playwright.
 // Users are created fresh for every run through manage.py.
+// Payments go to a fake Mercado Pago started here: run Django with
+// MERCADOPAGO_API_URL=http://127.0.0.1:8199 MERCADOPAGO_ACCESS_TOKEN=TEST-e2e
+// MERCADOPAGO_WEBHOOK_SECRET=e2e-secret.
 
 import { execFileSync, execSync } from 'node:child_process';
 import crypto from 'node:crypto';
 import { mkdirSync } from 'node:fs';
+import http from 'node:http';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -62,6 +66,39 @@ function assert(condition, message) {
   if (!condition) {
     throw new Error(`Falhou: ${message}`);
   }
+}
+
+// Fake Mercado Pago API: a checkout per preference, its payment approved at the price fixed
+const MP_SECRET = process.env.MERCADOPAGO_WEBHOOK_SECRET || 'e2e-secret';
+const preferences = {};
+const mpServer = http.createServer((request, response) => {
+  let body = '';
+  request.on('data', chunk => (body += chunk));
+  request.on('end', () => {
+    const reply = data => {
+      response.writeHead(200, { 'Content-Type': 'application/json' });
+      response.end(JSON.stringify(data));
+    };
+    if (request.method === 'POST' && request.url === '/checkout/preferences') {
+      const preference = JSON.parse(body);
+      preferences[preference.external_reference] = preference;
+      return reply({ id: `pref-${preference.external_reference}`, init_point: 'https://www.mercadopago.com.br/checkout/v1/redirect?pref_id=e2e', sandbox_init_point: 'https://sandbox.mercadopago.com.br/checkout/v1/redirect?pref_id=e2e' });
+    }
+    const match = request.url.match(/^\/v1\/payments\/(\d+)$/);
+    const preference = Object.values(preferences).at(-1);
+    if (match && preference) {
+      return reply({ status: 'approved', external_reference: preference.external_reference, transaction_amount: preference.items[0].unit_price, currency_id: 'BRL', payment_type_id: 'pix' });
+    }
+    response.writeHead(404);
+    response.end();
+  });
+});
+await new Promise(resolve => mpServer.listen(8199, '127.0.0.1', resolve));
+
+function mpSignature(id, requestId) {
+  const ts = Date.now();
+  const v1 = crypto.createHmac('sha256', MP_SECRET).update(`id:${id};request-id:${requestId};ts:${ts};`).digest('hex');
+  return `ts=${ts},v1=${v1}`;
 }
 
 const browser = await playwright.chromium.launch();
@@ -232,9 +269,38 @@ try {
     const plans = await (await browser.newContext()).newPage();
     watch(plans, 'planos');
     await plans.goto(`${WEB}/comecar/planos?servicos=physio`);
-    await plans.getByText('R$ 180,00').waitFor();
+    await plans.getByText('R$ 180,00').first().waitFor();
     await plans.context().close();
+
+    // Paying the plan: Mercado Pago's page, its signed notice and the way back
+    await page.goto(`${WEB}/comecar/planos?servicos=nutrition`);
+    // Test credentials (TEST-) pay on the sandbox page
+    await page.route(/^https:\/\/(www|sandbox)\.mercadopago\.com\.br\//, route =>
+      route.fulfill({ contentType: 'text/html', body: '<h1>Mercado Pago (teste)</h1>' }),
+    );
+    await page.getByRole('button', { name: 'Pagar com Mercado Pago' }).click();
+    await page.getByText('Mercado Pago (teste)').waitFor();
+    const reference = Object.keys(preferences).at(-1);
+    assert(preferences[reference].items[0].unit_price === 199, `o preço é o do servidor: ${JSON.stringify(preferences[reference].items)}`);
+
+    const api = process.env.KINUTRI_API_URL || 'http://127.0.0.1:8100';
+    const forged = await fetch(`${api}/api/v2/payment-notice/?data.id=777&type=payment`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-signature': 'ts=1,v1=0', 'x-request-id': 'e2e' },
+      body: JSON.stringify({ type: 'payment', data: { id: '777' } }),
+    });
+    assert(forged.status === 401, `aviso sem assinatura recusado: ${forged.status}`);
+    const notice = await fetch(`${api}/api/v2/payment-notice/?data.id=777&type=payment`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-signature': mpSignature('777', 'e2e-1'), 'x-request-id': 'e2e-1' },
+      body: JSON.stringify({ type: 'payment', data: { id: '777' } }),
+    });
+    assert(notice.status === 200, `aviso assinado aceito: ${notice.status}`);
+    await page.goto(`${WEB}/pagamento?id=${reference}&payment_id=777&status=approved`);
+    await page.getByText('Pagamento aprovado!').waitFor();
+    await shot(page, '00-pagamento');
     await phone.close();
+    log('Pagamento: o Mercado Pago recebe o preço do servidor, o aviso sem assinatura é recusado, o assinado aprova, e a volta mostra "Pagamento aprovado"');
     log('Página inicial com "Baixar o app" na primeira tela; Começar: escolhe o plano de fisioterapia, entra e volta para a anamnese, que bloqueia sem as obrigatórias e salva sozinha; planos sem login');
   }
 
@@ -916,4 +982,5 @@ try {
   process.exitCode = 1;
 } finally {
   await browser.close();
+  mpServer.close();
 }

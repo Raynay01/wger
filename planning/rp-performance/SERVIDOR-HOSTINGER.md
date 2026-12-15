@@ -109,7 +109,55 @@ servidor `ENABLE_EMAIL=True`, `EMAIL_HOST`, `EMAIL_PORT`, `EMAIL_HOST_USER`,
 sudo docker compose up -d
 ```
 
-## 6. Depois
+## 6. Pagamento com Mercado Pago (Pix e cartão)
+
+Desligado até as duas chaves estarem no servidor. O cartão é digitado na
+página do Mercado Pago: o ALMOVA nunca vê o número.
+
+1. Crie a conta em **mercadopago.com.br** (pessoa física serve) e ative a
+   verificação em duas etapas da conta.
+2. Abra **mercadopago.com.br/developers/panel/app** > **Criar aplicação**:
+   nome `ALMOVA`, produto **Pagamentos online**, integração **Checkout Pro**.
+3. Na aplicação, em **Credenciais de teste**, copie o **Access Token**.
+   Comece pelo de teste: nada é cobrado de verdade.
+4. Em **Webhooks** > **Configurar notificações**:
+   - URL: `https://almova.tech/api/v2/payment-notice/` (a mesma em teste e em produção)
+   - Evento: **Pagamentos**
+   - Salve e copie a **assinatura secreta** que aparece.
+5. No servidor, abra o arquivo de configuração:
+
+   ```bash
+   cd ~/almova/extras/docker/almova && nano homolog.env
+   ```
+
+   Preencha as duas linhas (no fim do arquivo) e salve com Ctrl+O, Enter, Ctrl+X:
+
+   ```text
+   MERCADOPAGO_ACCESS_TOKEN=o Access Token
+   MERCADOPAGO_WEBHOOK_SECRET=a assinatura secreta
+   ```
+
+   As duas são segredos: não mande no chat nem cole em outro lugar.
+6. Aplique:
+
+   ```bash
+   sudo docker compose up -d
+   ```
+
+7. Teste: em `https://almova.tech/comecar/planos?servicos=physio`, com login,
+   aparece **Pagar com Mercado Pago**. Com o Access Token de teste, pague com
+   um dos **cartões de teste** do Mercado Pago (painel de desenvolvedor >
+   Cartões de teste). Ao voltar, a página mostra "Pagamento aprovado" e a
+   equipe recebe o e-mail (com o Brevo ligado).
+8. Para cobrar de verdade: troque o Access Token pelo de **Credenciais de
+   produção** no `homolog.env` e rode o passo 6 de novo.
+
+Estornos e contestações são feitos no painel do Mercado Pago; o ALMOVA
+atualiza o status sozinho pelo aviso. Com sinais de alerta na anamnese
+(fisioterapia), o botão de pagar não aparece para aquele serviço: a equipe
+conversa com a pessoa antes.
+
+## 7. Depois
 
 - Me mande o **endereço** (ex.: `almova.duckdns.org`): eu gero o APK do Android
   apontando para ele, publico no GitHub e te passo um comando para colocá-lo

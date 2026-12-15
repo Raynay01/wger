@@ -108,6 +108,18 @@ def export_user_data(user: User) -> dict:
             .objects.filter(user=user)
             .prefetch_related('documents')
         ],
+        'payments': [
+            {
+                'title': p.title,
+                'services': p.services,
+                'amount': p.amount,
+                'status': p.status,
+                'method': p.method,
+                'created': p.created,
+                'paid_at': p.paid_at,
+            }
+            for p in apps.get_model('intake', 'Payment').objects.filter(user=user)
+        ],
         'care': {
             'professionals': [
                 {

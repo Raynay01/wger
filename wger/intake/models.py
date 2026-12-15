@@ -215,3 +215,45 @@ def delete_document_file(sender, instance: IntakeDocument, **kwargs):
     """The file goes with its row, also when the account is deleted"""
     if instance.file:
         instance.file.delete(save=False)
+
+
+class PaymentStatus(models.TextChoices):
+    PENDING = 'pending', _('Pending')
+    APPROVED = 'approved', _('Approved')
+    REJECTED = 'rejected', _('Rejected')
+    CANCELLED = 'cancelled', _('Cancelled')
+    REFUNDED = 'refunded', _('Refunded')
+
+
+class Payment(models.Model):
+    """
+    A monthly payment of a plan through Mercado Pago. The amount is fixed by
+    the server when the payment starts; the card or Pix data never reach it.
+    """
+
+    class Meta:
+        ordering = ['-created']
+
+    id = models.UUIDField(primary_key=True, default=uuid7)
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='payments')
+    services = models.JSONField(default=list)
+    title = models.CharField(max_length=120)
+    amount = models.DecimalField(max_digits=8, decimal_places=2)
+    status = models.CharField(
+        max_length=10,
+        choices=PaymentStatus.choices,
+        default=PaymentStatus.PENDING,
+    )
+    preference_id = models.CharField(max_length=100, blank=True)
+    provider_payment_id = models.CharField(max_length=40, null=True, blank=True, unique=True)
+    method = models.CharField(max_length=40, blank=True)
+    created = models.DateTimeField(auto_now_add=True)
+    updated = models.DateTimeField(auto_now=True)
+    paid_at = models.DateTimeField(null=True, blank=True)
+    notified_at = models.DateTimeField(null=True, blank=True)
+
+    def __str__(self):
+        return f'{self.user} {self.title} R$ {self.amount} {self.status}'
+
+    def get_owner_object(self):
+        return self

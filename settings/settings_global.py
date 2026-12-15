@@ -580,6 +580,8 @@ REST_FRAMEWORK = {
         'app_handoff': '10/hour',
         # Exams and reports attached to the intake questionnaire
         'intake_upload': '30/hour',
+        # Checkouts of the plans at Mercado Pago
+        'payment_start': '20/hour',
 
         # Ingredient endpoints: protect the multi-million-row table from
         # crawlers and older sync clients. Throttling is per-IP for anonymous
@@ -751,6 +753,11 @@ WEB_APP_NAME = 'ALMOVA'
 # of a service account with the Firebase Cloud Messaging role. Off while empty
 FCM_PROJECT_ID = ''
 FCM_SERVICE_ACCOUNT_FILE = ''
+# Payments of the plans through Mercado Pago (Checkout Pro: Pix and card).
+# Off while the access token is empty; the webhook secret signs its notices
+MERCADOPAGO_ACCESS_TOKEN = ''
+MERCADOPAGO_WEBHOOK_SECRET = ''
+MERCADOPAGO_API_URL = 'https://api.mercadopago.com'
 # Language of the notices sent outside the app (emails), the language of the web app
 WEB_APP_LANGUAGE = 'pt-br'
 

@@ -21,6 +21,7 @@ from wger.intake.models import (
     ComboDiscount,
     Intake,
     IntakeRecipient,
+    Payment,
     PlanOption,
     ServicePlan,
 )
@@ -63,6 +64,33 @@ class IntakeAdmin(admin.ModelAdmin):
     list_display = ['user', 'services', 'status', 'submitted_at', 'notified_at']
     list_filter = ['status']
     fields = ['user', 'services', 'status', 'submitted_at', 'notified_at']
+    readonly_fields = fields
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+
+@admin.register(Payment)
+class PaymentAdmin(admin.ModelAdmin):
+    """Read only: the status comes from Mercado Pago, refunds are made there"""
+
+    list_display = ['user', 'title', 'amount', 'status', 'method', 'created', 'paid_at']
+    list_filter = ['status']
+    fields = [
+        'user',
+        'title',
+        'services',
+        'amount',
+        'status',
+        'method',
+        'provider_payment_id',
+        'created',
+        'paid_at',
+        'notified_at',
+    ]
     readonly_fields = fields
 
     def has_add_permission(self, request):

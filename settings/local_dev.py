@@ -122,6 +122,11 @@ DATABASES = {
 
 # Google login for the web app, with the OAuth client from the Google Cloud console
 GOOGLE_CLIENT_ID = os.environ.get('GOOGLE_CLIENT_ID', '')
+
+# Mercado Pago test credentials, or a fake API for the end-to-end tests of the web app
+MERCADOPAGO_ACCESS_TOKEN = os.environ.get('MERCADOPAGO_ACCESS_TOKEN', '')
+MERCADOPAGO_WEBHOOK_SECRET = os.environ.get('MERCADOPAGO_WEBHOOK_SECRET', '')
+MERCADOPAGO_API_URL = os.environ.get('MERCADOPAGO_API_URL', 'https://api.mercadopago.com')
 if GOOGLE_CLIENT_ID:
     INSTALLED_APPS += ['allauth.socialaccount.providers.google']
     SOCIALACCOUNT_PROVIDERS = {

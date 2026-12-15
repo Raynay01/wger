@@ -79,6 +79,8 @@ export type Offer = {
   discount_percent: string;
   total_with_discount: string;
   contacts: { name: string; whatsapp: string }[];
+  /** Online payment through Mercado Pago is configured on the server */
+  payments?: boolean;
 };
 
 export function parseServices(value: string | undefined): Service[] {
@@ -110,3 +112,14 @@ export function isVisible(question: Question, answers: Answers): boolean {
 export function money(value: string): string {
   return Number(value).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 }
+
+export type Payment = {
+  id: string;
+  services: Service[];
+  title: string;
+  amount: string;
+  status: 'pending' | 'approved' | 'rejected' | 'cancelled' | 'refunded';
+  method: string;
+  created: string;
+  paid_at: string | null;
+};

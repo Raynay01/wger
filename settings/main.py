@@ -301,6 +301,10 @@ APP_AUTH_SCHEME = env.str('APP_AUTH_SCHEME', 'almova')
 FCM_PROJECT_ID = env.str('FCM_PROJECT_ID', '')
 FCM_SERVICE_ACCOUNT_FILE = env.str('FCM_SERVICE_ACCOUNT_FILE', '')
 
+# Payments of the plans through Mercado Pago; off while the access token is empty
+MERCADOPAGO_ACCESS_TOKEN = env.str('MERCADOPAGO_ACCESS_TOKEN', '')
+MERCADOPAGO_WEBHOOK_SECRET = env.str('MERCADOPAGO_WEBHOOK_SECRET', '')
+
 # Virus scan of uploads with ClamAV (clamd). Once CLAMAV_HOST is set, uploads
 # are refused while the scanner can't be reached
 CLAMAV_HOST = env.str('CLAMAV_HOST', '')

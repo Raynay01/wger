@@ -44,7 +44,7 @@ from wger.core.api import views as core_api_views
 from wger.exercises.api import views as exercises_api_views
 from wger.exercises.sitemap import ExercisesSitemap
 from wger.gallery.api import views as gallery_api_views
-from wger.intake.api import views as intake_api_views
+from wger.intake.api import payment_views as intake_payment_views, views as intake_api_views
 from wger.manager.api import (
     periodization as periodization_api,
     views as manager_api_views,
@@ -90,6 +90,7 @@ router.register(
     basename='intake-document',
 )
 router.register(r'intake-team', intake_api_views.TeamIntakeViewSet, basename='intake-team')
+router.register(r'payment', intake_payment_views.PaymentViewSet, basename='payment')
 router.register(r'appointment', care_api_views.AppointmentViewSet, basename='appointment')
 router.register(r'care-message', care_api_views.MessageViewSet, basename='care-message')
 router.register(
@@ -424,6 +425,11 @@ urlpatterns += [
     path('api/v2/care/my-day/', care_api_views.MyDayView.as_view(), name='care-my-day'),
     path('api/v2/intake-form/', intake_api_views.FormView.as_view(), name='intake-form'),
     path('api/v2/intake-offer/', intake_api_views.OfferView.as_view(), name='intake-offer'),
+    path(
+        'api/v2/payment-notice/',
+        intake_payment_views.PaymentNoticeView.as_view(),
+        name='payment-notice',
+    ),
     path(
         'api/v2/intake-options/',
         intake_api_views.PlanOptionsView.as_view(),

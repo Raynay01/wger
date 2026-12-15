@@ -1,10 +1,11 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { connection } from 'next/server';
-import { LinkButton, Logo, Notice } from '@/components/ui';
+import { Button, LinkButton, Logo, Notice } from '@/components/ui';
 import { APP_NAME } from '@/lib/brand';
 import { money, type Offer, parseServices, SERVICES } from '@/lib/intake';
 import { apiUrl } from '@/lib/session';
+import { payPlan } from './actions';
 
 export const metadata: Metadata = { title: 'Planos' };
 
@@ -26,10 +27,10 @@ function whatsappLink(number: string, text: string): string {
 export default async function PlansPage({
   searchParams,
 }: {
-  searchParams: Promise<{ servicos?: string; enviado?: string }>;
+  searchParams: Promise<{ servicos?: string; enviado?: string; erro?: string }>;
 }) {
   await connection();
-  const { servicos, enviado } = await searchParams;
+  const { servicos, enviado, erro } = await searchParams;
   const services = parseServices(servicos);
   const chosen = services.length ? services : SERVICES.map(s => s.id);
   const offer = await offerFor(chosen);
@@ -89,9 +90,25 @@ export default async function PlansPage({
           </>
         )}
 
+        {erro && <Notice tone="error">{erro}</Notice>}
+
+        {offer?.payments && offer.plans.length > 0 && (
+          <form action={payPlan} className="flex flex-col gap-2 rounded-2xl border border-navy-100 bg-white p-5">
+            <input type="hidden" name="servicos" value={chosen.join(',')} />
+            <h2 className="font-semibold text-navy-900">Pagar a primeira mensalidade</h2>
+            <p className="text-sm text-gray-600">
+              {money(offer.total_with_discount)} pelo Mercado Pago, com Pix ou cartão. Os dados do pagamento ficam com o
+              Mercado Pago: o {APP_NAME} não vê nem guarda o número do cartão.
+            </p>
+            <Button type="submit" className="self-start">
+              Pagar com Mercado Pago
+            </Button>
+          </form>
+        )}
+
         {offer?.contacts.length ? (
           <section className="flex flex-col gap-2">
-            <h2 className="font-semibold text-navy-900">Fale com a equipe</h2>
+            <h2 className="font-semibold text-navy-900">{offer.payments ? 'Prefere conversar antes?' : 'Fale com a equipe'}</h2>
             <div className="flex flex-wrap gap-2">
               {offer.contacts.map(contact => (
                 <a

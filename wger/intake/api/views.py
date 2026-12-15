@@ -52,6 +52,7 @@ from wger.care.models import (
     ConsentRecord,
 )
 from wger.intake import (
+    payments,
     questionnaire,
     team,
 )
@@ -104,7 +105,7 @@ class OfferView(APIView):
 
     @extend_schema(parameters=[SERVICES_PARAMETER], responses={200: dict})
     def get(self, request):
-        return Response(team.offer(_services(request)))
+        return Response({**team.offer(_services(request)), 'payments': payments.enabled()})
 
 
 class PlanOptionsView(APIView):

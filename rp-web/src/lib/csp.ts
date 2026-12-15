@@ -23,7 +23,8 @@ export function contentSecurityPolicy(nonce: string, production: boolean): strin
     "manifest-src 'self'",
     "object-src 'none'",
     "base-uri 'self'",
-    "form-action 'self'",
+    // The payment form leaves for Mercado Pago's checkout page
+    "form-action 'self' https://www.mercadopago.com.br https://sandbox.mercadopago.com.br",
     "frame-ancestors 'none'",
     ...(production ? ['upgrade-insecure-requests'] : []),
   ].join('; ');
