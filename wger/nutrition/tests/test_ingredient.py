@@ -29,6 +29,7 @@ from django.test import SimpleTestCase
 from django.urls import reverse
 
 # Third Party
+import requests
 from PIL import Image as PILImage
 from rest_framework import status
 
@@ -605,6 +606,13 @@ class IngredientModelTestCase(WgerTestCase):
 
         ingredient = Ingredient.fetch_ingredient_from_off('1234')
         self.assertIsNone(ingredient)
+
+    @patch('openfoodfacts.api.ProductResource.get')
+    def test_fetch_from_off_unreachable(self, mock_api: MagicMock):
+        """OFF being unreachable (no network, proxy refusal) means no product, not an error"""
+        mock_api.side_effect = requests.exceptions.ProxyError('refused')
+
+        self.assertIsNone(Ingredient.fetch_ingredient_from_off('1234'))
 
     @patch('openfoodfacts.api.ProductResource.get')
     def test_sync_serving_unit_from_off_if_missing_creates_unit(self, mock_api: MagicMock):

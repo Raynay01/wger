@@ -38,6 +38,7 @@ from django.utils.translation import gettext
 # Third Party
 from openfoodfacts import API
 from requests import (
+    ConnectionError,
     ConnectTimeout,
     HTTPError,
     ReadTimeout,
@@ -546,6 +547,8 @@ class Ingredient(AbstractLicenseModel, models.Model):
             logger.info(f'Got JSONDecodeError from OFF{context}: {e}')
         except (ReadTimeout, ConnectTimeout):
             logger.info(f'Timeout from OFF{context}')
+        except ConnectionError as e:
+            logger.info(f'Could not connect to OFF{context}: {e.__class__.__name__}')
         except HTTPError as e:
             logger.info(f'Got HTTPError from OFF{context}: {e}')
 

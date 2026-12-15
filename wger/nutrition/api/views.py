@@ -34,6 +34,7 @@ from drf_spectacular.utils import (
 )
 from rest_framework import (
     exceptions,
+    serializers,
     status,
     viewsets,
 )
@@ -50,7 +51,10 @@ from wger.care.api.prescription import (
 from wger.care.disciplines import Discipline
 from wger.care.models import Membership
 from wger.care.prescription import visible_prescriptions_q
-from wger.nutrition import professional_foods
+from wger.nutrition import (
+    off_search,
+    professional_foods,
+)
 from wger.nutrition.api.filtersets import (
     IngredientFilterSet,
     LogItemFilterSet,
@@ -680,3 +684,39 @@ class ProfessionalFoodViewSet(viewsets.ModelViewSet):
         if professional_foods.referenced(instance.ingredient):
             raise exceptions.ValidationError(_('This food is used in plans or diaries.'))
         instance.ingredient.delete()
+
+
+class OffProductSerializer(serializers.Serializer):
+    code = serializers.CharField()
+    name = serializers.CharField()
+    brand = serializers.CharField()
+    quantity = serializers.CharField()
+    energy = serializers.FloatField()
+    protein = serializers.FloatField(allow_null=True)
+    carbohydrates = serializers.FloatField(allow_null=True)
+    fat = serializers.FloatField(allow_null=True)
+
+
+class IngredientOffSearchViewSet(viewsets.ViewSet):
+    """
+    Branded products and ready meals sold in Brazil, searched at Open Food Facts.
+
+    Nothing is stored here: import a result with /api/v2/ingredient/?code=<code>.
+    """
+
+    permission_classes = (IsAuthenticated,)
+    throttle_scope = 'ingredient_off_search'
+
+    @extend_schema(
+        parameters=[OpenApiParameter('q', OpenApiTypes.STR, required=True)],
+        responses={200: OffProductSerializer(many=True), 503: None},
+    )
+    def list(self, request):
+        try:
+            products = off_search.search(request.query_params.get('q', ''))
+        except off_search.SearchUnavailable:
+            return Response(
+                {'detail': _('Open Food Facts is not answering. Try again later.')},
+                status=status.HTTP_503_SERVICE_UNAVAILABLE,
+            )
+        return Response(OffProductSerializer(products, many=True).data)

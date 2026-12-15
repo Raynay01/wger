@@ -295,6 +295,11 @@ router.register(
     r'ingredientinfo', nutrition_api_views.IngredientInfoViewSet, basename='api-ingredientinfo'
 )
 router.register(
+    r'ingredient-off-search',
+    nutrition_api_views.IngredientOffSearchViewSet,
+    basename='api-ingredient-off-search',
+)
+router.register(
     r'ingredient-sync',
     nutrition_api_views.IngredientSyncViewSet,
     basename='api-ingredient-sync',

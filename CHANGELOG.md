@@ -138,6 +138,11 @@ an explicit consent, which is recorded (`/api/v2/consent/`).
   benefits, conditions and on/off are edited in the admin (`PlanOption`) or
   with `manage.py intake-team option`. `/comecar` starts with the chosen card
   and its details before the anamnesis of its services.
+* Branded products, ready meals and barcodes in the food search: the food
+  pickers search Open Food Facts (Brazil) on request
+  (`/api/v2/ingredient-off-search/?q=`, 10 searches per minute, cached for a
+  day) and read the barcode with the phone camera or typed in. The chosen
+  product is brought into the catalog through `/api/v2/ingredient/?code=`.
 * Free demonstrations of the exercises: the installer downloads the photos
   and videos of wger.de (Creative Commons, shown with their author) and the
   library, the routine and the patient's day show them when the team has no
@@ -304,6 +309,8 @@ an explicit consent, which is recorded (`/api/v2/consent/`).
   the docs.
 
 ### Bug fixes
+* The barcode lookup (`/api/v2/ingredient/?code=`) answers "not found"
+  instead of an error 500 when Open Food Facts can't be reached.
 * Photos sent in the chat are encoded again without their metadata (EXIF:
   location, camera, time), turned upright by their orientation first. Before,
   the professional received the GPS location of the patient's photos.

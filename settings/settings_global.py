@@ -589,6 +589,8 @@ REST_FRAMEWORK = {
         'ingredient_list': '120/min',
         'ingredient_detail': '300/min',
         'ingredient_sync': '600/min',
+        # Searches at Open Food Facts, which allows about 10 per minute in total
+        'ingredient_off_search': '10/min',
 
         # Exercise endpoints: Shared cap across all create endpoints (submission,
         # exercise, translation) to stop scripts from bulk-creating exercises. Only

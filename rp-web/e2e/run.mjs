@@ -423,6 +423,41 @@ try {
   await shot(bruno, '02b-alimentos');
   log('Bruno cadastrou um alimento novo e corrigiu o arroz da TACO (o original continua igual)');
 
+  // Branded products and barcodes: Open Food Facts is faked in the browser, the barcode lookup is real
+  const barcode = `789${String(Date.now()).slice(-10)}`;
+  const branded = `Granola E2E ${run}`;
+  manageShell(
+    'import uuid\nfrom wger.nutrition.models import Ingredient\n' +
+      "i = Ingredient.objects.filter(name__startswith='Arroz, tipo 1, cozido').first()\n" +
+      `i.pk = None\ni.id = None\ni.uuid = uuid.uuid4()\ni.remote_id = None\ni.code = '${barcode}'\ni.name = '${branded}'\ni.brand = 'Marca E2E'\ni.source_name = 'Open Food Facts'\ni.save()`,
+  );
+  await bruno.route('**/api/busca/alimentos/marcas**', route =>
+    route.fulfill({
+      json: [{ code: barcode, name: branded, brand: 'Marca E2E', quantity: '300 g', energy: 410, protein: 9, carbohydrates: 65, fat: 12 }],
+    }),
+  );
+  await bruno.goto(`${WEB}/pro/alimentos`);
+  const fix = bruno.getByLabel('Corrigir um alimento existente (opcional)', { exact: true });
+  await fix.fill('granola zzz');
+  await bruno.getByRole('button', { name: 'Buscar produtos de marca e pratos prontos' }).click();
+  await bruno.getByText('Produtos de marca (Open Food Facts)').waitFor();
+  assert(await bruno.getByText('Marca E2E · 300 g · 410 kcal').isVisible(), 'marca, embalagem e calorias do produto');
+  await bruno.getByRole('option').filter({ hasText: branded }).locator('button').click();
+  await bruno.waitForFunction(name => [...document.querySelectorAll('input')].some(i => i.value === name), branded);
+  await fix.fill('');
+  await bruno.getByRole('button', { name: '📷 Ler código de barras' }).click();
+  const scanner = bruno.getByRole('dialog', { name: 'Ler código de barras' });
+  await scanner.getByLabel('Código de barras').fill('0000000000017');
+  await scanner.getByRole('button', { name: 'Buscar' }).click();
+  await bruno.getByText('Não achei o produto 0000000000017').waitFor({ timeout: 30000 });
+  await bruno.getByRole('button', { name: '📷 Ler código de barras' }).click();
+  await scanner.getByLabel('Código de barras').fill(barcode);
+  await scanner.getByRole('button', { name: 'Buscar' }).click();
+  await bruno.waitForFunction(name => [...document.querySelectorAll('input')].some(i => i.value === name), branded);
+  assert(!(await scanner.isVisible()), 'leitor fechado depois do código');
+  await bruno.unroute('**/api/busca/alimentos/marcas**');
+  log('Bruno achou um produto de marca pelo nome e pelo código de barras; código desconhecido avisa para cadastrar');
+
   // Invitations
   for (const discipline of ['nutrition', 'training']) {
     await bruno.goto(`${WEB}/pro/pacientes/novo`);
